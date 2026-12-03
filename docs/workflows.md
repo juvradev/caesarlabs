@@ -6,9 +6,10 @@ How changes get from my laptop into the cluster.
 
 ## Principles
 
-- **`main` is the truth.** It always reflects the desired state of the cluster. Flux only reads `main`.
+- **`main` is the truth.** It always reflects the desired state of the cluster. Argo CD only reads `main`.
 - **No manual changes in the cluster.** No `kubectl apply`, `kubectl edit` or `helm install` by hand –
-  Flux would revert them anyway. `kubectl` / `k9s --readonly` are for **reading and debugging** only.
+  Argo CD reverts them anyway (`selfHeal`). `kubectl` / `k9s --readonly` / the Argo CD UI are for
+  **reading and debugging** only. The one exception is the bootstrap, see [bootstrap.md](bootstrap.md).
 - **Environments are folders, not branches.** Each cluster has its own folder in `clusters/`.
   There are no `develop` / `staging` branches.
 - **Every change goes through a pull request** and must pass all CI checks before merging.
@@ -31,7 +32,7 @@ main ───●──────────●──────────
 | `feat/`     | New component or app                           | `feat/loki-alloy`             |
 | `fix/`      | Repairing something broken                     | `fix/grafana-ingress-host`    |
 | `chore/`    | Maintenance, versions, housekeeping            | `chore/renovate-group-gitleaks` |
-| `ci/`       | Changes to GitHub Actions workflows            | `ci/add-flux-diff`            |
+| `ci/`       | Changes to GitHub Actions workflows            | `ci/add-argocd-diff`          |
 | `docs/`     | Documentation only                             | `docs/network`                |
 | `refactor/` | Restructuring without changing cluster state   | `refactor/split-monitoring`   |
 | `renovate/` | Created automatically by Renovate              | –                             |
@@ -79,7 +80,7 @@ git switch main && git pull && git switch -c feat/<name>
 git add . && git commit -m "feat: add traefik"
 ```
 
-pre-commit runs automatically (whitespace, yamllint, gitleaks, SOPS check, …).
+pre-commit runs automatically (whitespace, yamllint, gitleaks, plain Secret check, …).
 
 - If a hook **modified files** ("files were modified by this hook"): `git add .` and commit again.
 - If a hook **failed**: fix the reported line and commit again.
@@ -101,7 +102,8 @@ gh pr create --fill
 | `yamllint`       | validate       | YAML syntax and formatting (`--strict`: warnings fail)    |
 | `kubeconform`    | validate       | `kustomize build --enable-helm` + schema validation of all manifests, including rendered Helm charts |
 | `gitleaks`       | security       | Secret scan over the full Git history                     |
-| `sops-encrypted` | security       | All `*.sops.yaml` files are really encrypted              |
+| `no-plain-secrets` | security     | No tracked YAML file contains a plain `kind: Secret`      |
+
 ```bash
 gh pr checks        # status in the terminal
 gh pr view --web    # open the PR in the browser
@@ -134,14 +136,18 @@ Tip – prune automatically on every fetch/pull:
 git config --global fetch.prune true
 ```
 
-### 8. Flux applies the change
+### 8. Argo CD applies the change
 
-Flux polls `main` and reconciles the cluster. Status / immediate sync:
+Argo CD polls `main` (every ~3 minutes) and syncs the layer Applications in wave order. Status:
+the UI at `https://argocd.lab.caesarlabs.org`, or on the command line:
 
 ```bash
-flux get kustomizations
-flux reconcile kustomization flux-system --with-source
+kubectl get applications -n argocd
+argocd app get infra-controllers            # details incl. resource health
+argocd app sync infra-controllers           # sync now instead of waiting
 ```
+
+The `argocd` CLI needs a login first: `argocd login argocd.lab.caesarlabs.org --grpc-web`.
 
 ---
 

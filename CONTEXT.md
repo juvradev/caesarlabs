@@ -5,7 +5,7 @@ A single-node homelab cluster managed entirely through GitOps: this repository i
 ## Structure
 
 **Cluster**:
-The one Kubernetes cluster this repository describes, named `homelab`.
+The one Kubernetes cluster this repository describes, named `caesarlabs`.
 _Avoid_: Server, node, environment
 
 **Entry point**:

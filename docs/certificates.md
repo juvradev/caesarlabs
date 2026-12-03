@@ -117,9 +117,9 @@ in the app's namespace and reference its secret via `secretName`.
 | `infrastructure/controllers/cert-manager/` | cert-manager Helm chart via Kustomize `helmCharts` + `values.yaml` (incl. CRDs) |
 | `infrastructure/configs/cluster-issuers/letsencrypt-staging.yaml` | Staging ClusterIssuer |
 | `infrastructure/configs/cluster-issuers/letsencrypt-prod.yaml` | Prod ClusterIssuer |
-| `infrastructure/configs/cluster-issuers/cloudflare-token.sops.yaml` | Cloudflare API token (SOPS) |
-| `infrastructure/configs/wildcard-certificate/certificate.yaml` | Wildcard `Certificate` |
-| `infrastructure/configs/wildcard-certificate/tlsstore.yaml` | Traefik default `TLSStore` |
+| `infrastructure/configs/cluster-issuers/cloudflare-api-token.sealed.yaml` | Cloudflare API token (Sealed Secret) |
+| `infrastructure/configs/wildcard-cert/certificate.yaml` | Wildcard `Certificate` |
+| `infrastructure/configs/wildcard-cert/tlsstore.yaml` | Traefik default `TLSStore` |
 
 The secret `wildcard-lab-tls` is **created by cert-manager** and is not stored in Git.
 
@@ -130,7 +130,7 @@ The secret `wildcard-lab-tls` is **created by cert-manager** and is not stored i
 | Value | Why |
 |-------|-----|
 | `crds.enabled: true` | Installs the CRDs (`Certificate`, `ClusterIssuer`, …) |
-| `crds.keep: true` | CRDs survive an uninstall – otherwise all certificates and issuers would be deleted |
+| `crds.keep: true` | Adds `helm.sh/resource-policy: keep` to the CRDs. Only Helm itself honours it – Argo CD renders the chart with `helm template` and would prune the CRDs (and with them all certificates and issuers) if cert-manager were removed from Git |
 | `dns01RecursiveNameservers: "1.1.1.1:53,9.9.9.9:53"` + `dns01RecursiveNameserversOnly: true` | The self-check uses public DNS instead of the router (caching / DNS rebind protection could hide the TXT record) |
 | `prometheus.servicemonitor.enabled: false` | Enabled once the monitoring stack (and its CRDs) exist |
 
@@ -145,20 +145,20 @@ The secret `wildcard-lab-tls` is **created by cert-manager** and is not stored i
 | Permissions | **DNS: Edit**, **Zone: Read** |
 | Scope | Only zone `caesarlabs.org` |
 | Expiry | None – rotate manually if needed |
-| Stored in | Password manager + `cloudflare-token.sops.yaml` |
+| Stored in | Password manager + `cloudflare-api-token.sealed.yaml` |
 
 The secret must live in the **`cert-manager`** namespace – ClusterIssuers look up their
 secrets there.
 
-**Rotation:** create a new token in Cloudflare → `sops edit` the secret → PR → merge →
+**Rotation:** create a new token in Cloudflare → seal it again (see [secrets.md](secrets.md#change-a-secret)) → PR → merge →
 delete the old token in Cloudflare.
 
 ---
 
 ## Go-live procedure (December)
 
-1. Flux applies `infra-controllers` (cert-manager, Traefik) and waits until ready.
-2. Flux applies `infra-configs` (issuers, wildcard certificate, TLSStore).
+1. Argo CD syncs `infra-controllers` (cert-manager, Traefik, Sealed Secrets) – sync wave 0.
+2. Once it is healthy, Argo CD syncs `infra-configs` (issuers, wildcard certificate, TLSStore) – sync wave 1.
 3. Check the staging certificate (see *Operations*). Browser shows a warning with
    "(STAGING)" in the issuer – expected.
 4. PR: change `issuerRef.name` in `certificate.yaml` to `letsencrypt-prod`.
@@ -223,9 +223,9 @@ managed in Git.
 |---------|--------------------|
 | `Certificate` stays `READY: False` | Check `kubectl describe certificate` and the related `challenge`. |
 | Challenge: `Cloudflare API error` / `403` | Token wrong, expired or missing permissions / wrong zone. Verify with Cloudflare's token verify endpoint. |
-| Challenge: `secret "cloudflare-api-token" not found` | Secret not in namespace `cert-manager`, or Flux could not decrypt it (missing `decryption` block / `sops-age` secret). |
+| Challenge: `secret "cloudflare-api-token" not found` | Secret not in namespace `cert-manager`, or the Sealed Secrets controller could not decrypt it – check `kubectl get sealedsecret -n cert-manager` (see [secrets.md](secrets.md#troubleshooting)). |
 | Challenge: `propagation check failed` | TXT record not visible yet – wait; check with `dig TXT _acme-challenge.lab.caesarlabs.org @1.1.1.1`. |
-| `no matches for kind "ClusterIssuer"` | cert-manager CRDs not installed yet – `infra-configs` must depend on `infra-controllers` with `wait: true`. |
+| `no matches for kind "ClusterIssuer"` | cert-manager CRDs not installed yet – `infra-configs` (wave 1) must only sync after `infra-controllers` (wave 0) is healthy. Check that the Application health check is in the Argo CD `values.yaml`. |
 | `429 Too Many Requests` / rate limited | Too many prod attempts – switch back to staging and wait (limits reset after up to a week). |
 | Browser shows "TRAEFIK DEFAULT CERT" | Secret `wildcard-lab-tls` missing or TLSStore not applied – check the certificate status. |
 | Browser warning with "(STAGING)" issuer | Expected while using `letsencrypt-staging`. |

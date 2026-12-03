@@ -11,11 +11,11 @@ The folder structure is kept on purpose. Everything Flux-specific is mapped onto
 
 ## Consequences
 
-- **Layers become Applications.** Each Layer is one Argo CD Application under `clusters/homelab/layers/`, deployed by a Root Application (app of apps). Sync waves replace `dependsOn`. This requires a custom health check for `argoproj.io/Application` in the Argo CD config, otherwise the next wave does not wait for the previous Layer to become healthy.
+- **Layers become Applications.** Each Layer is one Argo CD Application under `clusters/caesarlabs/layers/`, deployed by a Root Application (app of apps). Sync waves replace `dependsOn`. This requires a custom health check for `argoproj.io/Application` in the Argo CD config, otherwise the next wave does not wait for the previous Layer to become healthy.
 - **Helm charts are rendered by Kustomize.** Every Component keeps its own folder, with the chart declared under `helmCharts:` in `kustomization.yaml` and its values in `values.yaml`. HelmRelease and HelmRepository files are removed. Argo CD needs `kustomize.buildOptions: --enable-helm`. Argo CD only ever runs `helm template`, never `helm install`, so Helm hooks and `helm list` behave differently from Flux.
 - **CI validates rendered charts.** `kustomize build --enable-helm` plus kubeconform checks the real chart output, so the separate HelmRelease values check (`check-helm-values.sh`) is removed. Flux CRD schemas are no longer needed.
 - **Renovate** drops the `flux` manager. The `kustomize` manager picks up `helmCharts:` versions.
-- **Argo CD manages itself.** It is installed once with `helm install`, then takes over its own release from `infrastructure/controllers/argocd/`. Because Argo CD never writes to Git, the bootstrap no longer needs a personal access token or a ruleset bypass.
+- **Argo CD manages itself.** It is installed once by hand from the same Component (`kustomize build --enable-helm infrastructure/controllers/argocd | kubectl apply --server-side -f -`), then manages itself from `infrastructure/controllers/argocd/`. No Helm release is left behind that could drift from Git. Because Argo CD never writes to Git, the bootstrap no longer needs a personal access token or a ruleset bypass.
 - **Sync policy** is automated with `prune` and `selfHeal`, so Git stays the only source of truth. Argo CD's default is manual sync.
 - **Secrets** can no longer rely on Flux's built-in SOPS decryption, see [ADR 0002](0002-sealed-secrets-instead-of-sops.md).
 

@@ -100,7 +100,7 @@ not the tag object). Reference it with the version as a comment – Renovate kee
 | Setting            | Value                       |
 |--------------------|-----------------------------|
 | Enforcement status | Active                      |
-| Bypass list        | **Empty** (see bootstrap procedure below) |
+| Bypass list        | **Empty** – nothing ever pushes to `main` directly |
 | Target branches    | Include default branch      |
 
 | Rule                                    | Value                                                               |
@@ -112,7 +112,7 @@ not the tag object). Reference it with the version as a comment – Renovate kee
 | ↳ Required approvals                    | **0** – you cannot approve your own PR; 1 would lock you out        |
 | ↳ Require conversation resolution       | ✅                                                                  |
 | ↳ Allowed merge methods                 | Squash                                                              |
-| Require status checks to pass           | ✅ – `yamllint`, `kubeconform`, `gitleaks`, `sops-encrypted`                      |
+| Require status checks to pass           | ✅ – `yamllint`, `kubeconform`, `gitleaks`, `no-plain-secrets`      |
 | ↳ Require branches to be up to date     | ✅                                                                  |
 | Require signed commits                  | ❌ for now (optional later)                                         |
 
@@ -120,6 +120,9 @@ not the tag object). Reference it with the version as a comment – Renovate kee
 > first, merge it, then register it here as required.
 
 > With a free account, rulesets are only **enforced on public repositories**.
+
+> When a CI job is **renamed or removed**, update the required checks **before** merging that
+> PR – otherwise the PR waits forever for a check that never runs.
 
 ---
 
@@ -143,32 +146,13 @@ not the tag object). Reference it with the version as a comment – Renovate kee
 
 ---
 
-## Flux bootstrap procedure
+## Argo CD access
 
-`flux bootstrap github` pushes directly to `main` and creates a deploy key. This needs a
-temporary token and a temporary ruleset bypass.
+The repository is public, so Argo CD reads it over HTTPS **without credentials**: no deploy
+key, no personal access token, no ruleset bypass. Argo CD never writes to Git.
 
-### 1. Create a fine-grained personal access token
-
-*Account settings → Developer settings → Personal access tokens → Fine-grained tokens*
-
-| Field               | Value                                   |
-|---------------------|-----------------------------------------|
-| Repository access   | Only select repositories → this repository |
-| Administration      | Read and write (create the deploy key)  |
-| Contents            | Read and write (commit `flux-system/`)  |
-| Metadata            | Read (set automatically)                |
-| Expiration          | 7 days                                  |
-
-### 2. Run the bootstrap
-
-1. Ruleset `protect-main` → bypass list → add **Repository admin**.
-2. Run `flux bootstrap github …` (see [bootstrap.md](bootstrap.md)).
-3. Ruleset → **remove** the bypass again.
-4. **Delete** the token.
-
-Afterwards *Settings → Deploy keys* shows Flux's key with **read-only** access. Flux only
-uses this key from now on.
+If the repository ever becomes private, add a read-only deploy key and register it in Argo CD
+as a repository credential (as a Sealed Secret).
 
 ---
 
@@ -178,7 +162,7 @@ uses this key from now on.
 |-----------------------------------------|---------------------------------------------------------------------|
 | *Secrets and variables → Actions*       | Workflows use the automatic `GITHUB_TOKEN`                          |
 | *Environments*                          | Environments are folders in `clusters/`                             |
-| Packages / GHCR                         | Only relevant in app repositories. Private images need a pull secret (token with `read:packages`, SOPS-encrypted) in the cluster. |
+| Packages / GHCR                         | Only relevant in app repositories. Private images need a pull secret (token with `read:packages`, as a Sealed Secret) in the cluster. |
 
 ---
 

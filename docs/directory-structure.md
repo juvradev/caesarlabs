@@ -1,16 +1,36 @@
 # Directory structure
-### explanation of directory structure
 
-- `.github/` – github actions workflows with checks and renovate configuration
-- `apps/` – applications, one directory per app with own namespace
-- `charts/` - custom helm charts, selfwritten only
-- `clusters/` – fluxdb entrypoint per cluster; defines which layers are deployed in which order
-- `docs/` – documentation
-- `infrastructure/` – cluster foundation: `controllers` (e.g. traefik or cert-manager) and `configs` (e.g. ClusterIssuer)
-- `monitoring/` –  obervability stack: `controllers`: Prometheus, Grafana, Alertmanager, Loki, Alloy and `configs`: dashboards and alerts
-- `scripts` - helper scripts used locally and in the CI (manifest validation, SOPS check)
-- `.gitignore` - files which never getting tracked
-- `.pre-commit-config.yaml` - local checks that run before every commit (yamllint, gitleaks, SOPS check)
-- `.sops.yaml` - SOPS rules: which files get encrypted and with which age public key
-- `.yamllint.yaml` - YAML linting rules shared by pre-commit and CI
-- `README.md` - Project Overview
+- `.github/` – GitHub Actions workflows with checks and Renovate configuration
+- `apps/` – applications, one directory per app with its own namespace
+- `charts/` – custom Helm charts, self-written only (charts pulled by Kustomize land in
+  `<component>/charts/` and are gitignored)
+- `clusters/` – Argo CD entry point per cluster: `<cluster>/root.yaml` (Root Application,
+  applied by hand) and `<cluster>/layers/` (one Application per layer, ordered by sync waves)
+- `docs/` – documentation, ADRs in `docs/adr/`
+- `infrastructure/` – cluster foundation: `controllers` (e.g. Argo CD, Traefik, cert-manager,
+  Sealed Secrets) and `configs` (e.g. ClusterIssuers, IngressRoutes)
+- `monitoring/` – observability stack: `controllers` (Prometheus, Grafana, Alertmanager, Loki,
+  Alloy) and `configs` (dashboards and alerts)
+- `scripts/` – helper scripts used locally and in CI (manifest validation, plain Secret check)
+- `.gitignore` – files that are never tracked
+- `.gitleaks.toml` – gitleaks config: default rules, `*.sealed.yaml` allowlisted
+- `.pre-commit-config.yaml` – local checks that run before every commit (yamllint, gitleaks,
+  plain Secret check)
+- `.yamllint.yaml` – YAML linting rules shared by pre-commit and CI
+- `CONTEXT.md` – glossary of the terms used in this repository
+- `README.md` – project overview
+
+## Layers and components
+
+Every Component is one folder with a `kustomization.yaml`. Helm-based Components declare
+their chart under `helmCharts:` and keep their values in `values.yaml` next to it.
+
+| Layer (Application) | Sync wave | Path                         |
+|---------------------|-----------|------------------------------|
+| `infra-controllers` | 0         | `infrastructure/controllers` |
+| `infra-configs`     | 1         | `infrastructure/configs`     |
+| `monitoring`        | 2         | `monitoring/` (planned)      |
+| `apps`              | 3         | `apps/` (planned)            |
+
+A layer's Application is only added once its folder exists – an Application pointing at a
+missing path stays in an error state.
