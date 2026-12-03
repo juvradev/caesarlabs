@@ -1,0 +1,26 @@
+global:
+  domain: argocd.lab.caesarlabs.org
+configs:
+  params:
+    # TLS is terminated by Traefik
+    server.insecure: true
+  cm:
+    # Components render their Helm charts via Kustomize helmCharts
+    kustomize.buildOptions: --enable-helm
+    # Argo CD has no health check for Applications by default.
+    # Without it, sync waves in the root Application would not wait for a layer to be healthy.
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {}
+      hs.status = "Progressing"
+      hs.message = ""
+      if obj.status ~= nil and obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+      return hs
+dex:
+  enabled: false # local admin login only
+notifications:
+  enabled: false # comes with feat/argocd-notifications
