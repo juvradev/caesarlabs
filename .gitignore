@@ -5,6 +5,9 @@ age.txt
 *.dec.yaml
 .env
 
+# --- Helm charts pulled by kustomize ---
+charts/
+
 # --- macOS ---
 .DS_Store
 

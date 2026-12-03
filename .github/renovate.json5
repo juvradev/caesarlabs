@@ -8,10 +8,7 @@
   timezone: "Europe/Berlin",
   labels: ["dependencies"],
 
-  // flux resources and k8s manifests
-  flux: {
-    managerFilePatterns: ["/(^|/)(clusters|infrastructure|monitoring|apps)/.+\\.ya?ml$/"],
-  },
+  // k8s manifests
   kubernetes: {
     managerFilePatterns: ["/(^|/)(clusters|infrastructure|monitoring|apps)/.+\\.ya?ml$/"],
   },

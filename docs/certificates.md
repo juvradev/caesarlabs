@@ -114,7 +114,7 @@ in the app's namespace and reference its secret via `secretName`.
 
 | File | Content |
 |------|---------|
-| `infrastructure/controllers/cert-manager/` | cert-manager HelmRelease (incl. CRDs) |
+| `infrastructure/controllers/cert-manager/` | cert-manager Helm chart via Kustomize `helmCharts` + `values.yaml` (incl. CRDs) |
 | `infrastructure/configs/cluster-issuers/letsencrypt-staging.yaml` | Staging ClusterIssuer |
 | `infrastructure/configs/cluster-issuers/letsencrypt-prod.yaml` | Prod ClusterIssuer |
 | `infrastructure/configs/cluster-issuers/cloudflare-token.sops.yaml` | Cloudflare API token (SOPS) |

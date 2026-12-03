@@ -1,8 +1,10 @@
 extends: default
 
 ignore: |
-  clusters/*/flux-system/gotk-components.yaml
   charts/*/templates/
+  infrastructure/**/charts/
+  monitoring/**/charts/
+  apps/**/charts/
 
 rules:
   document-start: disable
