@@ -27,12 +27,11 @@ jobs:
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - name: Scan for secrets
         run: gitleaks git --redact --verbose
-
-  sops-encrypted:
+  no-plain-secrets:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Check that all *.sops.yaml files are encrypted
+      - name: Check that no plain Secret is committed
         run: |
-          git ls-files -z '*.sops.yaml' ':!.sops.yaml' \
-            | xargs -0 -r ./scripts/check-sops-encrypted.sh
+          git ls-files -z '*.yaml' '*.yml' \
+            | xargs -0 -r ./scripts/check-no-plain-secrets.sh

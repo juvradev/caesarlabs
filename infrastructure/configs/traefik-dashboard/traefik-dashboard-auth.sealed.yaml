@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: traefik-dashboard-auth
+  namespace: traefik
+spec:
+  encryptedData:
+    users: AgBTeYkfFrt8Iy0RhHpMqhq9i4877vsbWAWHnSYa/rpXmXttneDPdI3+gVGBsHy7r5vsNbJGtnY1ffcwbV/V9iAjmrLvwRrnTVZQDbNxhiPwz/Ey4QTkZMP0q7oJ7Q8osDc4Ple1V6IMInkU8SXtKfFx9I8ZQAGhKfI9fhGUVaWI4iz/WsLgYTLc1O8E/wXAo8t88ii9rk6zU/y519Pgj7k2NRr5n9kEd9OzbR/O05TXSHagoBJAJNomZEHvzYRff8tRg5uBahKRv/PTIpZ/RSnGr7yaD02Y8K5oqPw1uq6IyimPFrGDZG9TtW0wWfDqJsI8y9upxKDg+NzgeEa+3tstRpIq70lVdWZoh1IHEn7bovSuMAlcjxtWUwj7I4G0ecDjtr3GIs/mfHnbU45JwnFWmN939/EaJltDjsrt6b2udJCf9tsBzcmtpxj0DyqL71BvjOMqJrxQEOZGTnOJrkYkNjFOb2wxS3m343ReD7ImjqymMYwi928bo1oBOzEyK9s9iBoRzJjOeobnZ+O45XD7pjF0MKybpp9IrdURAMEwdLoVsSVCbDsiDRnx4+GY1lwcZZsWnf6YxYMfWi3rCSCNKTdPXn9zlh6aLr+L6pTEkZoDL83EBBHUT4cq43HiF/EosJhUSC+P53O1WV9vcFCh28nq48xbkOWblXB+rG/Wx3PZ0vu5YalBNJxQRX/iq2aYiWTe8zHhEIc+DVON2n0E00/XRBm7Bn+G6xO3jUieJCwhoLBvr/JRIfsQzxtVwate+9uA5Yq98E2lBLsrM71FV2PJ
+  template:
+    metadata:
+      name: traefik-dashboard-auth
+      namespace: traefik
+    type: Opaque
