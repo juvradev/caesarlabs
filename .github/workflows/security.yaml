@@ -27,6 +27,7 @@ jobs:
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - name: Scan for secrets
         run: gitleaks git --redact --verbose
+
   no-plain-secrets:
     runs-on: ubuntu-latest
     steps:

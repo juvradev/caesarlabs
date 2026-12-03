@@ -1,8 +1,5 @@
 # --- Secrets ---
-*.agekey
-keys.txt
-age.txt
-*.dec.yaml
+*.key
 .env
 
 # --- macOS ---
@@ -15,7 +12,3 @@ age.txt
 # --- Helm charts pulled by kustomize ---
 charts/
 !/charts/
-
-# --- Secrets ---
-*.key
-.env
