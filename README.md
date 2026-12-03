@@ -4,7 +4,7 @@
 [![security](https://github.com/juvradev/caesarlabs/actions/workflows/security.yaml/badge.svg)](https://github.com/juvradev/caesarlabs/actions/workflows/security.yaml)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://github.com/juvradev/caesarlabs/issues)
 
-GitOps repository for my homelab. A single-node **k3s** cluster, fully managed by **FluxCD**,
+GitOps repository for my homelab. A single-node **k3s** cluster, fully managed by **Argo CD**,
 with this repository as the **single source of truth**: if it is not in Git, it does not exist.
 
 ---
@@ -14,11 +14,11 @@ with this repository as the **single source of truth**: if it is not in Git, it 
 | Area               | Tool                                                      |
 |--------------------|-----------------------------------------------------------|
 | Kubernetes         | [k3s](https://k3s.io)                                     |
-| GitOps / CD        | [FluxCD](https://fluxcd.io)                               |
+| GitOps / CD        | [Argo CD](https://argo-cd.readthedocs.io)                 |
 | Packaging          | [Helm](https://helm.sh) + [Kustomize](https://kustomize.io) |
 | Ingress            | [Traefik](https://traefik.io)                             |
 | Certificates       | [cert-manager](https://cert-manager.io) + Let's Encrypt (DNS-01 via Cloudflare) |
-| Secrets            | [SOPS](https://github.com/getsops/sops) + [age](https://github.com/FiloSottile/age) |
+| Secrets            | [Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets) |
 | Metrics & alerting | Prometheus, Alertmanager, Grafana (kube-prometheus-stack) |
 | Logging            | Loki + Grafana Alloy                                      |
 | CI                 | GitHub Actions                                            |
@@ -34,15 +34,16 @@ flowchart LR
     dev[Feature branch] -->|pull request| ci[GitHub Actions<br/>lint · validate · security]
     ci -->|all checks green| main[(main)]
     renovate[Renovate] -->|update PRs| ci
-    main -->|pulls & reconciles| flux[Flux in k3s]
-    flux --> infra[infrastructure]
-    infra --> mon[monitoring]
-    infra --> apps[apps]
+    main -->|pulls & reconciles| argo[Argo CD in k3s]
+    argo --> ctrl[infra-controllers]
+    ctrl --> cfg[infra-configs]
+    cfg --> mon[monitoring]
+    mon --> apps[apps]
 ```
 
 1. Every change starts on a short-lived branch (`feat/…`, `fix/…`, `chore/…`).
-2. A pull request triggers the CI checks: `yamllint`, `kustomize build` + `kubeconform`, `gitleaks` and a SOPS encryption check.
-3. After a squash merge into `main`, Flux applies the change to the cluster.
+2. A pull request triggers the CI checks: `yamllint`, `kustomize build` + `kubeconform`, `gitleaks` and a check that no plain Secret is committed.
+3. After a squash merge into `main`, Argo CD applies the change to the cluster.
 4. Rollbacks are done with `git revert`, never with manual `kubectl` changes.
 
 ---
@@ -51,17 +52,18 @@ flowchart LR
 
 ```
 ├── .github/          # CI workflows & Renovate config
-├── clusters/         # Flux entry point per cluster
-├── infrastructure/   # Traefik, cert-manager, ClusterIssuers
+├── clusters/         # Argo CD entry point per cluster (root + layer Applications)
+├── infrastructure/   # Argo CD, Traefik, cert-manager, Sealed Secrets, ClusterIssuers
 ├── monitoring/       # Prometheus, Grafana, Loki, Alloy, dashboards, alerts
 ├── apps/             # Applications (one namespace per app)
 ├── charts/           # Custom Helm charts
-├── docs/             # Bootstrap guide, network & secrets docs
+├── docs/             # Bootstrap guide, secrets & certificate docs, ADRs
 └── scripts/          # Helper scripts for local use and CI
 ```
 
-Deployment order is enforced by Flux `dependsOn`:
-**infrastructure → monitoring / apps**.
+Each layer is one Argo CD Application. Sync waves enforce the order
+**infra-controllers → infra-configs → monitoring → apps**: a layer only starts once the
+previous one is healthy.
 
 A detailed explanation can be found in [`docs/`](docs/).
 
@@ -72,7 +74,7 @@ A detailed explanation can be found in [`docs/`](docs/).
 **Required tools**
 
 ```bash
-brew install git gh kubectl helm kustomize fluxcd/tap/flux sops age yamllint kubeconform gitleaks pre-commit
+brew install git gh kubectl helm kustomize argocd kubeseal yq yamllint kubeconform gitleaks pre-commit
 ```
 
 **Enable pre-commit hooks** (once per clone)
@@ -91,16 +93,20 @@ pre-commit install
 
 ## 🔐 Secrets
 
-Secrets are stored **encrypted** in Git using SOPS + age. Only values (`data` / `stringData`)
-are encrypted; metadata stays readable. Flux decrypts them inside the cluster.
+Secrets are stored in Git as **Sealed Secrets**: encrypted with the public sealing key, and
+only the Sealed Secrets controller in the cluster can decrypt them.
 
 ```bash
-# create or edit a secret
-sops edit apps/<app>/secret.sops.yaml
+# create a sealed secret (the plain value never touches the disk)
+kubectl create secret generic <name> -n <namespace> --from-literal=<key>=<value> \
+  --dry-run=client -o yaml \
+  | kubeseal --cert infrastructure/controllers/sealed-secrets/sealing-key.crt --format yaml \
+  > apps/<app>/<name>.sealed.yaml
 ```
 
-- Encrypted files **must** end with `.sops.yaml`.
-- The age private key is **never** committed and is backed up outside this repository.
+- Sealed files **must** end with `.sealed.yaml`.
+- Plain `kind: Secret` files are rejected by pre-commit and CI.
+- The private sealing key is **never** committed and is backed up outside this repository.
 
 More details: [`docs/secrets.md`](docs/secrets.md)
 
@@ -108,14 +114,15 @@ More details: [`docs/secrets.md`](docs/secrets.md)
 
 ## 🗺️ Roadmap
 
-- [x] Repository setup (SOPS, yamllint, pre-commit)
+- [x] Repository setup (yamllint, pre-commit)
 - [x] CI pipelines (validate & security)
 - [x] Branch protection & Renovate
 - [x] Let's Encrypt ClusterIssuers (staging & prod)
 - [x] Traefik & cert-manager
+- [x] Argo CD & Sealed Secrets (replacing Flux & SOPS)
 - [ ] kube-prometheus-stack
 - [ ] Loki & Alloy
-- [ ] Flux & Alertmanager notifications
-- [ ] Server setup & Flux bootstrap
+- [ ] Argo CD & Alertmanager notifications
+- [ ] Server setup & Argo CD bootstrap
 - [ ] First applications
 - [ ] Backup strategy for persistent volumes
