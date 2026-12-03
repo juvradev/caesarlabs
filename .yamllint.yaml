@@ -1,7 +1,10 @@
 extends: default
 
 ignore: |
-  charts/
+  charts/*/templates/
+  infrastructure/**/charts/
+  monitoring/**/charts/
+  apps/**/charts/
 
 rules:
   document-start: disable
