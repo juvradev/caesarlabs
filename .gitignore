@@ -14,3 +14,7 @@ charts/
 # --- Editors ---
 .idea/
 *.swp
+
+# --- Helm charts pulled by kustomize ---
+charts/
+!/charts/
