@@ -1,12 +1,6 @@
 # --- Secrets ---
-*.agekey
-keys.txt
-age.txt
-*.dec.yaml
+*.key
 .env
-
-# --- Helm charts pulled by kustomize ---
-charts/
 
 # --- macOS ---
 .DS_Store

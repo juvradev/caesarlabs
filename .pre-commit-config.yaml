@@ -20,9 +20,8 @@ repos:
 
   - repo: local
     hooks:
-      - id: sops-encrypted
-        name: sops files need to be encrypted
-        entry: scripts/check-sops-encrypted.sh
+      - id: no-plain-secrets
+        name: no plain kubernetes secrets
+        entry: scripts/check-no-plain-secrets.sh
         language: script
-        files: \.sops\.yaml$
-        exclude: ^\.sops\.yaml$
+        files: \.ya?ml$

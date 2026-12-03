@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Sealed Secrets are encrypted for the cluster and safe to commit"
+paths = ['''\.sealed\.yaml$''']

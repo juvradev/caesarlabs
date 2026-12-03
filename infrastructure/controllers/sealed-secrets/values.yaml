@@ -1,0 +1,16 @@
+# kubeseal looks for this name by default
+fullnameOverride: sealed-secrets-controller
+
+# never generate new keys, the cluster only uses our own sealing key
+keyrenewperiod: "0"
+
+metrics:
+  serviceMonitor:
+    enabled: false # activate once prometheus stack is running
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
