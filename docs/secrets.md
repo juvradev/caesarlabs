@@ -150,6 +150,7 @@ Secrets. Steps: [bootstrap.md](bootstrap.md#2-load-the-sealing-key).
 |--------------------------|----------------|-----------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------|---------|
 | `cloudflare-api-token`   | `cert-manager` | `infrastructure/configs/cluster-issuers/cloudflare-api-token.sealed.yaml`   | Cloudflare user API token `cert-manager-caesarlabs` – **DNS: Edit + Zone: Read**, only zone `caesarlabs.org`. Used for Let's Encrypt DNS-01. | never   |
 | `traefik-dashboard-auth` | `traefik`      | `infrastructure/configs/traefik-dashboard/traefik-dashboard-auth.sealed.yaml` | htpasswd (bcrypt) for user admin, password in password manager                                 | never   |
+| `grafana-admin`          | `monitoring`   | `monitoring/controllers/kube-prometheus-stack/grafana-admin.sealed.yaml`    | Keys `admin-user` + `admin-password` for the Grafana login, password in password manager        | never   |
 
 **Not in Git**
 
@@ -162,7 +163,6 @@ Secrets. Steps: [bootstrap.md](bootstrap.md#2-load-the-sealing-key).
 
 | Secret                       | Namespace     | Purpose                                         |
 |------------------------------|---------------|-------------------------------------------------|
-| Grafana admin credentials    | `monitoring`  | Grafana login                                   |
 | Alertmanager Telegram config | `monitoring`  | Bot token + chat ID for alerts                  |
 | Argo CD notifications        | `argocd`      | Bot token + chat ID for sync events             |
 | GHCR pull secret             | per app       | Only needed if container images are private     |

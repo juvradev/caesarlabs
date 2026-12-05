@@ -32,10 +32,15 @@
 
   packageRules: [
     {
-      description: "CI-Tooling: kleine Updates automatisch mergen, sobald alle Checks grün sind",
+      description: "CI-Tooling: little updates, merged when CI is green",
       matchManagers: ["github-actions", "pre-commit", "custom.regex"],
       matchUpdateTypes: ["minor", "patch", "digest"],
       automerge: true,
+    },
+    {
+      description: "Monitoring components",
+      matchPackageNames: ["kube-prometheus-stack", "prometheus-operator-crds"],
+      groupName: "prometheus-operator",
     },
   ],
 }

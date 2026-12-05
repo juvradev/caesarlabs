@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - argocd
   - cert-manager
+  - prometheus-operator-crds
   - sealed-secrets
   - traefik

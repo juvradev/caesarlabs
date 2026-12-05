@@ -29,8 +29,17 @@ their chart under `helmCharts:` and keep their values in `values.yaml` next to i
 |---------------------|-----------|------------------------------|
 | `infra-controllers` | 0         | `infrastructure/controllers` |
 | `infra-configs`     | 1         | `infrastructure/configs`     |
-| `monitoring`        | 2         | `monitoring/` (planned)      |
+| `monitoring`        | 2         | `monitoring/`                |
 | `apps`              | 3         | `apps/` (planned)            |
 
 A layer's Application is only added once its folder exists – an Application pointing at a
 missing path stays in an error state.
+
+Every layer path needs a `kustomization.yaml` at its top level that lists its subfolders
+(e.g. `monitoring/kustomization.yaml` → `controllers`, `configs`). Without it Argo CD reads the
+folder as plain manifests, does not look into subfolders and syncs an empty Application that
+still shows `Healthy`.
+
+CRDs that other layers depend on live in `infra-controllers`, e.g.
+`prometheus-operator-crds`, so every Component can ship its own `ServiceMonitor`
+([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)).
