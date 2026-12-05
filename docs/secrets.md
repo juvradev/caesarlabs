@@ -75,7 +75,7 @@ Replace the key pair before the certificate expires in 2036.
 - **Exception – Argo CD:** Sealed Secrets for Argo CD live in `infrastructure/configs/`, not in
   `infrastructure/controllers/argocd/`. The bootstrap applies that Component by hand before the
   `SealedSecret` CRD exists ([bootstrap.md](bootstrap.md#3-install-argo-cd)), so a Sealed Secret
-  there would break it.
+  there would break it. The same applies to its `ServiceMonitor`.
 - **Strict scope** (the default): a Sealed Secret only decrypts with exactly its name and
   namespace. Renaming or moving it means sealing it again.
 

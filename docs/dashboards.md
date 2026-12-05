@@ -5,6 +5,7 @@ Grafana UI cannot be saved – Git stays the single source of truth.
 
 | Dashboard                          | Source                                     | Docs                                               |
 |------------------------------------|--------------------------------------------|----------------------------------------------------|
+| **Argo CD** (`uid: argocd`)        | `monitoring/configs/dashboards/argocd.json` (upstream `v3.6.4`) | [Argo CD](#argo-cd)                   |
 | **FRITZ!Box** (`uid: fritzbox`)    | `monitoring/configs/dashboards/fritzbox.json` | [fritzbox-exporter.md](fritzbox-exporter.md#dashboard) |
 | Kubernetes / Node / Prometheus / … | kube-prometheus-stack chart                | –                                                  |
 | Loki / Logs, Loki / Operational    | Loki chart                                 | [logging.md](logging.md#grafana)                   |
@@ -63,6 +64,26 @@ configMapGenerator:
 Panels reference the datasource by uid: **`prometheus`** (set by kube-prometheus-stack) and
 **`loki`** (set in `values.yaml`). A dashboard using these uids works in every environment
 that provides them.
+
+**Using an upstream dashboard** (shipped by the project, e.g. Argo CD's
+`examples/dashboard.json`): download it pinned to the version that runs in the cluster and
+adjust it with `jq` instead of by hand, so the change is reproducible:
+
+```bash
+curl -sfL https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/examples/dashboard.json \
+  | jq '.uid = "argocd" | .title = "Argo CD"
+        | (.templating.list[] | select(.name == "namespace").current) = {"text": "argocd", "value": "argocd"}' \
+  > monitoring/configs/dashboards/argocd.json
+```
+
+- **Pinned tag, not `master`:** metric names change between releases. On a chart upgrade,
+  download the dashboard again for the new app version – a deliberate step with a reviewable
+  diff.
+- **Fixed `uid`:** upstream uids are random (`LCAgc9rWz`), a readable one keeps links stable.
+- **Datasource:** dashboards using a `$datasource` variable work as they are. Dashboards from
+  grafana.com usually contain `${DS_PROMETHEUS}` – replace it with the uid `prometheus`.
+- **Size:** ConfigMaps hold up to 1 MiB, and Argo CD's client-side apply stores the whole
+  object in an annotation (about 256 KB). `argocd.json` is about 110 KB.
 
 **Changing a dashboard** works the same way: edit it in the UI, export it, replace the JSON,
 open a PR. The UI refuses to save (`allowUiUpdates: false`).
@@ -145,6 +166,54 @@ Grafana runs at `http://localhost:3000`. Afterwards: `docker compose down` and
 
 ---
 
+## Argo CD
+
+Argo CD exposes Prometheus metrics from four components. The chart only creates the metrics
+**Services**; the `ServiceMonitor` that scrapes them is written by hand:
+
+| Part                     | Where                                                   |
+|--------------------------|---------------------------------------------------------|
+| Metrics Services         | `metrics.enabled: true` in `infrastructure/controllers/argocd/values.yaml` |
+| `ServiceMonitor argocd`  | `infrastructure/configs/argocd-metrics/servicemonitor.yaml` |
+| Dashboard                | `monitoring/configs/dashboards/argocd.json`             |
+
+| Service (= Prometheus `job`)               | Component                  | Port |
+|--------------------------------------------|----------------------------|------|
+| `argocd-application-controller-metrics`    | Sync, health, reconciling  | 8082 |
+| `argocd-applicationset-controller-metrics` | ApplicationSets            | 8080 |
+| `argocd-server-metrics`                    | API / UI requests          | 8083 |
+| `argocd-repo-server-metrics`               | Git and manifest rendering | 8084 |
+
+- **Why not `serviceMonitor.enabled` in the chart:** the bootstrap applies
+  `infrastructure/controllers/argocd` by hand before the `ServiceMonitor` CRD exists
+  ([bootstrap.md](bootstrap.md#3-install-argo-cd)) – `kubectl apply` would fail with
+  `no matches for kind "ServiceMonitor"`. Same exception as for its Sealed Secrets: everything
+  that extends Argo CD and needs a CRD lives in `infrastructure/configs/argocd-*` (wave 1).
+- **One `ServiceMonitor` for all four:** Prometheus creates one job per Service, named after the
+  Service. The dashboard filters on exactly these names (`job="argocd-server-metrics"`), so the
+  `ServiceMonitor` must not set a `jobLabel`.
+- **`matchExpressions` on `app.kubernetes.io/name`:** selects only the metrics Services. The
+  regular `argocd-server` Service carries the same `part-of: argocd` label but has no
+  `http-metrics` port.
+- **The notifications controller** has metrics too, but the dashboard does not use them, so
+  they stay off.
+
+Failed syncs and degraded Applications are already reported by
+[Argo CD notifications](notifications.md#argo-cd). Prometheus alerts on these metrics (e.g. an
+Application `OutOfSync` for too long) are not set up yet.
+
+Check after a sync:
+
+```bash
+kubectl -n argocd get svc -l 'app.kubernetes.io/name in (argocd-metrics,argocd-server-metrics,argocd-repo-server-metrics)'
+kubectl -n argocd get servicemonitor argocd
+```
+
+Then in Prometheus *Status → Targets*: four `argocd-*-metrics` jobs, all `UP`. In Grafana the
+"Argo CD" dashboard shows the number of Applications under *Overview*.
+
+---
+
 ## Troubleshooting
 
 | Symptom                                    | Cause / fix                                                                                     |
@@ -153,4 +222,6 @@ Grafana runs at `http://localhost:3000`. Afterwards: `docker compose down` and
 | Panels show `Datasource ${DS_PROMETHEUS} was not found` | Exported with "Export for sharing externally" on – export again with it off.            |
 | Panels show `Datasource … was not found` (a uid) | The JSON references a datasource uid other than `prometheus` / `loki`.                    |
 | "Cannot save provisioned dashboard"        | Expected: change it in Git (export, replace the JSON).                                          |
+| Argo CD dashboard empty                    | Variable *namespace* is not `argocd`, or the targets are down (Prometheus *Status → Targets*). A missing job usually means `metrics.enabled` is missing for that component. |
+| Argo CD panels show data, but some stay empty | A `jobLabel` in the `ServiceMonitor`, or a dashboard from another version than the running Argo CD. |
 | Two dashboards with the same title          | Two JSON files share a `uid` or a title in the same folder – give each its own `uid`.          |
