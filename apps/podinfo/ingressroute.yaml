@@ -1,0 +1,15 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: podinfo
+  namespace: podinfo
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`podinfo.lab.caesarlabs.org`)
+      kind: Rule
+      services:
+        - name: podinfo
+          port: 9898
+  tls: {}

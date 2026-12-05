@@ -4,3 +4,4 @@ resources:
   - infra-controllers.yaml
   - infra-configs.yaml
   - monitoring.yaml
+  - apps.yaml
