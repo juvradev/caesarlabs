@@ -259,8 +259,9 @@ Argo CD exposes Prometheus metrics from four components. The chart only creates 
   they stay off.
 
 Failed syncs and degraded Applications are already reported by
-[Argo CD notifications](notifications.md#argo-cd). Prometheus alerts on these metrics (e.g. an
-Application `OutOfSync` for too long) are not set up yet.
+[Argo CD notifications](notifications.md#argo-cd). The Prometheus alerts `ArgoCdAppOutOfSync`
+and `ArgoCdAppNotHealthy` use these metrics for states that last too long
+([Alert rules](notifications.md#alert-rules)).
 
 Check after a sync:
 

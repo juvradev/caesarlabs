@@ -1,0 +1,69 @@
+# promtool unit tests for argocd.yaml, run by scripts/test-prometheus-rules.sh
+rule_files:
+  - argocd.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: app out of sync
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="podinfo", sync_status="OutOfSync", health_status="Healthy"}'
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 29m
+        alertname: ArgoCdAppOutOfSync
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: ArgoCdAppOutOfSync
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: podinfo
+              sync_status: OutOfSync
+              health_status: Healthy
+            exp_annotations:
+              summary: Argo CD app podinfo is OutOfSync
+              description: Check `argocd app diff podinfo` and the sync status in the UI.
+
+  # auto-sync fixes the drift after a few minutes
+  - name: short drift
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="podinfo", sync_status="OutOfSync", health_status="Healthy"}'
+        values: "1x5 _x35"
+      - series: 'argocd_app_info{name="podinfo", sync_status="Synced", health_status="Healthy"}'
+        values: "_x5 1x35"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: ArgoCdAppOutOfSync
+        exp_alerts: []
+
+  - name: app stuck progressing
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="podinfo", sync_status="Synced", health_status="Progressing"}'
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ArgoCdAppNotHealthy
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: podinfo
+              sync_status: Synced
+              health_status: Progressing
+            exp_annotations:
+              summary: Argo CD app podinfo is Progressing
+              description: Check `argocd app get podinfo` for the resource that does not become healthy.
+
+  # Degraded is reported by Argo CD notifications, no second message
+  - name: degraded is left to notifications
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="podinfo", sync_status="Synced", health_status="Degraded"}'
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: ArgoCdAppNotHealthy
+        exp_alerts: []

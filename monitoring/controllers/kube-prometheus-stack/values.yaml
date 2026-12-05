@@ -66,9 +66,14 @@ alertmanager:
       receiver: "null"
       group_by: ["namespace"]
       routes:
+        # critical repeats every 4h instead of the chart's 12h default
         - receiver: telegram
           matchers:
-            - severity =~ "warning|critical"
+            - severity = "critical"
+          repeat_interval: 4h
+        - receiver: telegram
+          matchers:
+            - severity = "warning"
     receivers:
       - name: "null"
       - name: telegram
