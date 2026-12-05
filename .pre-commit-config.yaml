@@ -25,3 +25,16 @@ repos:
         entry: scripts/check-no-plain-secrets.sh
         language: script
         files: \.ya?ml$
+
+      - id: prometheus-rules
+        name: promtool check rules
+        entry: scripts/check-prometheus-rules.sh
+        language: script
+        files: \.ya?ml$
+
+      - id: grafana-dashboards
+        name: grafana dashboards
+        entry: scripts/check-dashboards.sh
+        language: script
+        files: ^monitoring/configs/dashboards/.*\.json$
+        pass_filenames: false
