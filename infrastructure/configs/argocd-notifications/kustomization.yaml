@@ -1,0 +1,6 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  # Lives in infra-configs, not next to the Argo CD chart: the Argo CD bootstrap applies
+  # infrastructure/controllers/argocd before the SealedSecret CRD exists
+  - argocd-notifications-secret.sealed.yaml
