@@ -136,9 +136,58 @@ once the connection is back. Details: [fritzbox-exporter.md](fritzbox-exporter.m
 2. Add it to a `PrometheusRule` with `for`, a `severity` label (`warning` or `critical`, or it
    is dropped) and a `summary` annotation – annotations are the message text, labels are for
    routing.
-3. Commit: pre-commit and CI run `promtool check rules` on it (PromQL syntax, templates in
-   annotations, duplicate rules). Locally: `scripts/check-prometheus-rules.sh <file>`.
-4. After the sync, check it under Prometheus → Alerts.
+3. Add a test case to `<file>.test.yaml`: one where it fires, and one where it must stay quiet
+   (see [Rule tests](#rule-tests)).
+4. Commit: pre-commit and CI run `promtool check rules` (PromQL syntax, templates in
+   annotations, duplicate rules) and the rule tests. Locally:
+   `scripts/check-prometheus-rules.sh <file>` and `scripts/test-prometheus-rules.sh`.
+5. After the sync, check it under Prometheus → Alerts.
+
+#### Rule tests
+
+`promtool test rules` replays made-up time series against the rules and compares the alerts
+that fire with the expected ones – no Prometheus, no cluster. Every rule file has a test file
+next to it (`fritzbox.yaml` → `fritzbox.test.yaml`). Test files are not listed in
+`kustomization.yaml`, so they are never deployed.
+
+```yaml
+rule_files:
+  - fritzbox.yaml               # the manifest next to it, by its real name
+evaluation_interval: 1m
+tests:
+  - name: box unreachable silences the collectors
+    interval: 1m
+    input_series:
+      - series: 'fritzbox_up{job="fritzbox-exporter"}'
+        values: "1 0x20"           # 1 at minute 0, then 20 times 0
+      - series: 'fritzbox_scrape_collector_success{job="fritzbox-exporter", collector="wlan"}'
+        values: "1 0x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: FritzboxCollectorFailing
+        exp_alerts: []            # must stay quiet
+```
+
+- **`values`:** one value per `interval`. `1x20` repeats 1 twenty times, `0+1x5` counts up
+  (`0 1 2 3 4 5`).
+- **Only firing alerts count.** A pending alert (inside `for`) is `exp_alerts: []`. Test both
+  sides of `for`: the minute before (quiet) and the minute it fires.
+- **`exp_labels` and `exp_annotations` must match exactly**, including the rendered templates
+  (`expires in 9d 23h 0m 0s`). This tests the message text as well.
+- **`time()` starts at 0**, so a timestamp metric like the certificate expiry is just the
+  number of seconds from the start (`864000` = 10 days).
+- **Test what the rule must not do**, not only that it fires: e.g. the `and on() fritzbox_up
+  == 1` in `FritzboxCollectorFailing` or `condition="True"` for `CertificateNotReady`. These
+  are the parts that break unnoticed.
+
+`promtool` cannot read `PrometheusRule` manifests here either.
+`scripts/test-prometheus-rules.sh` copies every test into a temporary folder and puts the
+`.spec` of each manifest from the same folder next to it, **under the same file name**. That
+is why `rule_files` can name the real file. It finds tests with `git ls-files '*.test.yaml'` –
+a new test file is picked up once it is staged.
+
+A failing test prints the test name, the alert, the time and the expected versus the actual
+labels. To see a test fail on purpose, remove a condition from the rule and run the script.
 
 ---
 
