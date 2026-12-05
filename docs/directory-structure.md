@@ -1,7 +1,7 @@
 # Directory structure
 
 - `.github/` – GitHub Actions workflows with checks and Renovate configuration
-- `apps/` – applications, one directory per app with its own namespace
+- `apps/` – applications, one directory per app with its own namespace ([apps.md](apps.md))
 - `charts/` – custom Helm charts, self-written only (charts pulled by Kustomize land in
   `<component>/charts/` and are gitignored)
 - `clusters/` – Argo CD entry point per cluster: `<cluster>/root.yaml` (Root Application,
@@ -30,7 +30,7 @@ their chart under `helmCharts:` and keep their values in `values.yaml` next to i
 | `infra-controllers` | 0         | `infrastructure/controllers` |
 | `infra-configs`     | 1         | `infrastructure/configs`     |
 | `monitoring`        | 2         | `monitoring/`                |
-| `apps`              | 3         | `apps/` (planned)            |
+| `apps`              | 3         | `apps/`                      |
 
 A layer's Application is only added once its folder exists – an Application pointing at a
 missing path stays in an error state.

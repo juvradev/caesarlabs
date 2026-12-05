@@ -57,7 +57,7 @@ flowchart LR
 ├── monitoring/       # Prometheus, Grafana, Loki, Alloy, dashboards, alerts
 ├── apps/             # Applications (one namespace per app)
 ├── charts/           # Custom Helm charts
-├── docs/             # Bootstrap guide, secrets, certificates, logging, notifications, ADRs
+├── docs/             # Bootstrap guide, apps, secrets, certificates, logging, notifications, ADRs
 └── scripts/          # Helper scripts for local use and CI
 ```
 
@@ -124,5 +124,5 @@ More details: [`docs/secrets.md`](docs/secrets.md)
 - [x] Loki & Alloy
 - [x] Argo CD & Alertmanager notifications
 - [ ] Server setup & Argo CD bootstrap
-- [ ] First applications
+- [ ] First applications (podinfo smoke test done)
 - [ ] Backup strategy for persistent volumes
