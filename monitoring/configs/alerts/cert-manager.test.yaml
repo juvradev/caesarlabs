@@ -1,0 +1,75 @@
+# promtool unit tests for cert-manager.yaml, run by scripts/test-prometheus-rules.sh
+rule_files:
+  - cert-manager.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # time() starts at 0 in tests: the certificate expires after 10 days,
+  # the alert waits for: 1h
+  - name: certificate expiring soon
+    interval: 1m
+    input_series:
+      - series: 'certmanager_certificate_expiration_timestamp_seconds{exported_namespace="traefik", name="wildcard-lab"}'
+        values: "864000x60"
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: CertificateExpiringSoon
+        exp_alerts: []
+      - eval_time: 1h
+        alertname: CertificateExpiringSoon
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              exported_namespace: traefik
+              name: wildcard-lab
+            exp_annotations:
+              summary: Certificate traefik/wildcard-lab expires in 9d 23h 0m 0s
+              description: Renewal is failing. Check `kubectl describe certificate -n traefik wildcard-lab`.
+
+  # 60 days left: cert-manager has not even tried to renew yet
+  - name: certificate valid
+    interval: 1m
+    input_series:
+      - series: 'certmanager_certificate_expiration_timestamp_seconds{exported_namespace="traefik", name="wildcard-lab"}'
+        values: "5184000x60"
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: CertificateExpiringSoon
+        exp_alerts: []
+
+  # cert-manager exports one series per condition, only "False" == 1 is broken
+  - name: certificate not ready
+    interval: 1m
+    input_series:
+      - series: 'certmanager_certificate_ready_status{exported_namespace="traefik", name="wildcard-lab", condition="False"}'
+        values: "1x20"
+      - series: 'certmanager_certificate_ready_status{exported_namespace="traefik", name="wildcard-lab", condition="True"}'
+        values: "0x20"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: CertificateNotReady
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: CertificateNotReady
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              exported_namespace: traefik
+              name: wildcard-lab
+              condition: "False"
+            exp_annotations:
+              summary: Certificate traefik/wildcard-lab is not ready
+              description: Check `kubectl describe certificate -n traefik wildcard-lab` and the cert-manager logs.
+
+  - name: certificate ready
+    interval: 1m
+    input_series:
+      - series: 'certmanager_certificate_ready_status{exported_namespace="traefik", name="wildcard-lab", condition="False"}'
+        values: "0x20"
+      - series: 'certmanager_certificate_ready_status{exported_namespace="traefik", name="wildcard-lab", condition="True"}'
+        values: "1x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: CertificateNotReady
+        exp_alerts: []
