@@ -43,7 +43,7 @@ flowchart LR
 ```
 
 1. Every change starts on a short-lived branch (`feat/…`, `fix/…`, `chore/…`).
-2. A pull request triggers the CI checks: `yamllint`, `kustomize build` + `kubeconform`, `gitleaks` and a check that no plain Secret is committed.
+2. A pull request triggers the CI checks: `yamllint`, `kustomize build` + `kubeconform`, `promtool` for the alert rules, a check of the Grafana dashboards, `gitleaks` and a check that no plain Secret is committed.
 3. After a squash merge into `main`, Argo CD applies the change to the cluster.
 4. Rollbacks are done with `git revert`, never with manual `kubectl` changes.
 
@@ -75,8 +75,10 @@ A detailed explanation can be found in [`docs/`](docs/).
 **Required tools**
 
 ```bash
-brew install git gh kubectl helm kustomize argocd kubeseal yq yamllint kubeconform gitleaks pre-commit
+brew install git gh kubectl helm kustomize argocd kubeseal yq jq yamllint kubeconform gitleaks pre-commit prometheus
 ```
+
+`prometheus` is only needed for `promtool`, which the pre-commit hook for alert rules uses.
 
 **Enable pre-commit hooks** (once per clone)
 
