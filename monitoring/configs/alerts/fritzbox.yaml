@@ -1,0 +1,48 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: fritzbox
+  namespace: monitoring
+spec:
+  groups:
+    - name: fritzbox
+      rules:
+        - alert: FritzboxExporterDown
+          expr: up{job="fritzbox-exporter"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Prometheus cannot scrape the FRITZ!Box exporter
+            description: Check `kubectl -n monitoring get pods -l app.kubernetes.io/name=fritzbox-exporter` and the NetworkPolicy.
+
+        - alert: FritzboxUnreachable
+          expr: fritzbox_up == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: The FRITZ!Box does not answer TR-064 requests
+            description: Check that TR-064 is still enabled (firmware updates can reset it) and the IP in `FRITZBOX_URL`.
+
+        # skip while the whole box is unreachable, FritzboxUnreachable covers that
+        # and every collector would fire on its own
+        - alert: FritzboxCollectorFailing
+          expr: fritzbox_scrape_collector_success == 0 and on() fritzbox_up == 1
+          # the exporter pauses 5 minutes after a rejected login
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: FRITZ!Box collector {{ $labels.collector }} is failing
+            description: Usually a wrong password or missing rights. Check `kubectl -n monitoring logs deploy/fritzbox-exporter`.
+
+        # an "internet down" alert cannot reach Telegram while the internet is down,
+        # so report the outage once the connection is back
+        - alert: FritzboxReconnected
+          expr: fritzbox_wan_connection_uptime_seconds < 900 and fritzbox_wan_connected == 1
+          labels:
+            severity: warning
+          annotations:
+            summary: Internet connection re-established {{ $value | humanizeDuration }} ago
+            description: The FRITZ!Box reconnected or rebooted. Check the FRITZ!Box event log for the cause.
