@@ -6,6 +6,9 @@ generatorOptions:
   labels:
     grafana_dashboard: "1"
 configMapGenerator:
+  - name: dashboard-argocd
+    files:
+      - argocd.json
   - name: dashboard-fritzbox
     files:
       - fritzbox.json

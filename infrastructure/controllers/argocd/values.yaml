@@ -66,3 +66,18 @@ notifications:
       - description: Application status is Unknown
         send: [app-sync-status-unknown]
         when: app.status.sync.status == 'Unknown'
+
+# Only the metrics Services. The ServiceMonitor lives in monitoring/configs/argocd-metrics:
+# the bootstrap applies this Component before the ServiceMonitor CRD exists.
+controller:
+  metrics:
+    enabled: true
+server:
+  metrics:
+    enabled: true
+repoServer:
+  metrics:
+    enabled: true
+applicationSet:
+  metrics:
+    enabled: true
