@@ -43,6 +43,9 @@ The chart ships no triggers or templates – all of them are defined in `values.
   send one message per layer.
 - A degraded layer also makes `root` degraded (Application health check), so one failure can
   send two messages.
+- Triggers only see status changes, not how long a state lasts. A drift that auto-sync cannot
+  fix or a sync stuck in `Progressing` sends nothing here – the Prometheus alerts
+  `ArgoCdAppOutOfSync` and `ArgoCdAppNotHealthy` cover that ([Alert rules](#alert-rules)).
 
 ### Subscription
 
@@ -74,21 +77,35 @@ PrometheusRule ──► Prometheus ──firing alerts──► Alertmanager �
 
 ### Routing
 
-| Alerts                         | Receiver   |
-|--------------------------------|------------|
-| `severity` `warning`/`critical` | `telegram` |
-| everything else                | `"null"` (dropped) |
+| Alerts                | Receiver           | Repeated every |
+|-----------------------|--------------------|----------------|
+| `severity: critical`  | `telegram`         | 4h             |
+| `severity: warning`   | `telegram`         | 12h            |
+| everything else       | `"null"` (dropped) | –              |
 
 - The default receiver is `"null"`: only alerts that are explicitly matched reach Telegram.
   The chart ships two alerts that fire all the time – `Watchdog` (proves the pipeline works)
   and `InfoInhibitor` – both with `severity: none`.
 - `send_resolved: true`: an alert stays active as long as its condition holds and is repeated
-  every 12h (`repeat_interval`). The resolved message tells you when it is over.
+  every `repeat_interval` – 12h from the chart default, 4h for `critical` (set on its route).
+  The resolved message tells you when it is over.
+- Routes are checked top to bottom, the first match wins. `critical` and `warning` have one
+  route each, so they can get different intervals.
 - Alerts are grouped by `namespace`: several alerts from one namespace arrive as one message.
 - Helm replaces lists instead of merging them. `routes` and `receivers` in `values.yaml`
   replace the chart defaults completely, so the `"null"` receiver must stay in the list.
   `inhibit_rules` are not set, so the chart defaults apply (a `critical` alert mutes the
-  `warning` with the same name).
+  `warning` with the same name and namespace).
+
+**Checking the routing** without a cluster (`amtool` comes with `brew install alertmanager`):
+
+```bash
+kustomize build --enable-helm monitoring/controllers/kube-prometheus-stack \
+  | yq 'select(.kind=="Secret" and .metadata.name=="alertmanager-kube-prometheus-stack-alertmanager") | .data["alertmanager.yaml"]' \
+  | base64 -d > /tmp/am.yaml
+amtool config routes test --config.file=/tmp/am.yaml severity=critical   # → telegram
+amtool config routes test --config.file=/tmp/am.yaml severity=info       # → null
+```
 
 ### Bot token
 
@@ -100,8 +117,12 @@ rendered config. `chat_id` must be an integer, not a string.
 
 ### Alert rules
 
-The chart ships default rules for the cluster (nodes, pods, kubelet, Prometheus itself). Own
-rules are `PrometheusRule` resources in `monitoring/configs/alerts/`, one file per topic.
+The chart ships default rules for the cluster (nodes, pods, kubelet, Prometheus itself), e.g.
+`KubePodCrashLooping`, `KubeDeploymentRolloutStuck`, `NodeFilesystemAlmostOutOfSpace`,
+`NodeMemoryHighUtilization` and `KubePersistentVolumeFillingUp`. Rules for the components
+disabled for k3s (scheduler, controller manager, proxy, etcd) are left out with them. Own
+rules only fill the gaps and are `PrometheusRule` resources in `monitoring/configs/alerts/`,
+one file per topic.
 Prometheus picks up every `PrometheusRule` in the cluster (`ruleSelectorNilUsesHelmValues:
 false`), no extra labels needed.
 
@@ -120,11 +141,23 @@ upgrade.
 | `FritzboxUnreachable`     | `fritzbox.yaml`    | The box does not answer TR-064 (10m)               | `warning`  |
 | `FritzboxCollectorFailing` | `fritzbox.yaml`   | A collector fails while the box is reachable (15m) | `warning`  |
 | `FritzboxReconnected`     | `fritzbox.yaml`    | The internet is back for less than 15 minutes      | `warning`  |
+| `ArgoCdAppOutOfSync`      | `argocd.yaml`      | An Application is `OutOfSync` (30m)                | `warning`  |
+| `ArgoCdAppNotHealthy`     | `argocd.yaml`      | An Application is `Progressing`, `Missing` or `Unknown` (30m) | `warning`  |
+| `TraefikServiceHighErrorRate` | `traefik.yaml` | More than 5 % of a service's requests fail with 5xx, at > 0.1 req/s (10m) | `warning`  |
 
 cert-manager renews 30 days before expiry – below 14 days, renewal has been failing for two
 weeks. The certificate's namespace is in the label `exported_namespace`: the cert-manager
 `ServiceMonitor` does not honor labels, so Prometheus sets `namespace` to the scraped pod
 (`cert-manager`) and renames the metric's own label.
+
+**Argo CD alerts** complement the [triggers](#triggers): `Degraded` is left out on purpose,
+Argo CD notifications already report it. `for: 30m` gives auto-sync and rollouts time to
+finish. They also keep working if the notifications controller itself is broken.
+
+**Traefik alerts** watch every app behind Traefik without a `/metrics` endpoint in the app
+(`traefik_service_requests_total`, label `service`, e.g. `podinfo-podinfo-9898@kubernetescrd`).
+The traffic floor of 0.1 req/s (6 per minute) keeps a single failed request on an idle app
+from counting as 100 %. Both thresholds are first guesses – check them against real traffic.
 
 **Alerts about the internet connection** cannot be sent while it is down – the home network
 and Telegram are on opposite sides of it. `FritzboxReconnected` therefore reports the outage
@@ -172,6 +205,8 @@ tests:
   (`0 1 2 3 4 5`).
 - **Only firing alerts count.** A pending alert (inside `for`) is `exp_alerts: []`. Test both
   sides of `for`: the minute before (quiet) and the minute it fires.
+- **`rate()` needs two samples.** A rule built on `rate()` becomes pending one `interval`
+  later, so `for: 10m` fires at 11m (`TraefikServiceHighErrorRate`).
 - **`exp_labels` and `exp_annotations` must match exactly**, including the rendered templates
   (`expires in 9d 23h 0m 0s`). This tests the message text as well.
 - **`time()` starts at 0**, so a timestamp metric like the certificate expiry is just the
