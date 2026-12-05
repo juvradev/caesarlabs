@@ -48,3 +48,10 @@ grafana:
     existingSecret: grafana-admin # grafana-admin.sealed.yaml
   testFramework:
     enabled: false
+
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki # stable reference for dashboards and alerts
+      url: http://loki.monitoring.svc:3100
+      access: proxy
