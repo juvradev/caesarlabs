@@ -38,3 +38,10 @@ repos:
         language: script
         files: ^monitoring/configs/dashboards/.*\.json$
         pass_filenames: false
+
+      - id: prometheus-rule-tests
+        name: promtool test rules
+        entry: scripts/test-prometheus-rules.sh
+        language: script
+        files: \.ya?ml$
+        pass_filenames: false

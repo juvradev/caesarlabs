@@ -1,0 +1,113 @@
+# promtool unit tests for fritzbox.yaml, run by scripts/test-prometheus-rules.sh
+rule_files:
+  - fritzbox.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # the exporter is down from minute 1, the alert waits for: 5m
+  - name: exporter down
+    interval: 1m
+    input_series:
+      - series: 'up{job="fritzbox-exporter", instance="exporter:9133"}'
+        values: "1 0x10"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: FritzboxExporterDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: FritzboxExporterDown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: fritzbox-exporter
+              instance: exporter:9133
+            exp_annotations:
+              summary: Prometheus cannot scrape the FRITZ!Box exporter
+              description: Check `kubectl -n monitoring get pods -l app.kubernetes.io/name=fritzbox-exporter` and the NetworkPolicy.
+
+  # the box is reachable, one collector fails from minute 1
+  - name: collector failing while the box is up
+    interval: 1m
+    input_series:
+      - series: 'fritzbox_up{job="fritzbox-exporter"}'
+        values: "1x20"
+      - series: 'fritzbox_scrape_collector_success{job="fritzbox-exporter", collector="wlan"}'
+        values: "1 0x20"
+      - series: 'fritzbox_scrape_collector_success{job="fritzbox-exporter", collector="wan"}'
+        values: "1x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: FritzboxCollectorFailing
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: FritzboxCollectorFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: fritzbox-exporter
+              collector: wlan
+            exp_annotations:
+              summary: FRITZ!Box collector wlan is failing
+              description: Usually a wrong password or missing rights. Check `kubectl -n monitoring logs deploy/fritzbox-exporter`.
+
+  # the whole box is unreachable: only FritzboxUnreachable fires,
+  # "and on() fritzbox_up == 1" keeps the failing collectors quiet
+  - name: box unreachable silences the collectors
+    interval: 1m
+    input_series:
+      - series: 'fritzbox_up{job="fritzbox-exporter"}'
+        values: "1 0x20"
+      - series: 'fritzbox_scrape_collector_success{job="fritzbox-exporter", collector="wlan"}'
+        values: "1 0x20"
+      - series: 'fritzbox_scrape_collector_success{job="fritzbox-exporter", collector="wan"}'
+        values: "1 0x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: FritzboxCollectorFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: FritzboxUnreachable
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: fritzbox-exporter
+            exp_annotations:
+              summary: The FRITZ!Box does not answer TR-064 requests
+              description: Check that TR-064 is still enabled (firmware updates can reset it) and the IP in `FRITZBOX_URL`.
+
+  # connection is back for 2 minutes: fires at once, no for
+  - name: reconnected
+    interval: 1m
+    input_series:
+      - series: 'fritzbox_wan_connection_uptime_seconds{job="fritzbox-exporter"}'
+        values: "120"
+      - series: 'fritzbox_wan_connected{job="fritzbox-exporter"}'
+        values: "1"
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: FritzboxReconnected
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: fritzbox-exporter
+            exp_annotations:
+              summary: Internet connection re-established 2m 0s ago
+              description: The FRITZ!Box reconnected or rebooted. Check the FRITZ!Box event log for the cause.
+
+  # long uptime, or still disconnected: no alert
+  - name: no reconnect alert
+    interval: 1m
+    input_series:
+      - series: 'fritzbox_wan_connection_uptime_seconds{job="fritzbox-exporter", case="stable"}'
+        values: "3600"
+      - series: 'fritzbox_wan_connected{job="fritzbox-exporter", case="stable"}'
+        values: "1"
+      - series: 'fritzbox_wan_connection_uptime_seconds{job="fritzbox-exporter", case="down"}'
+        values: "0"
+      - series: 'fritzbox_wan_connected{job="fritzbox-exporter", case="down"}'
+        values: "0"
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: FritzboxReconnected
+        exp_alerts: []

@@ -59,6 +59,8 @@ jobs:
           promtool --version
           git ls-files -z '*.yaml' '*.yml' \
             | xargs -0 -r ./scripts/check-prometheus-rules.sh
+      - name: Run alert rule unit tests
+        run: ./scripts/test-prometheus-rules.sh
 
   dashboards:
     runs-on: ubuntu-latest
