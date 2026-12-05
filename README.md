@@ -58,7 +58,7 @@ flowchart LR
 ├── monitoring/       # Prometheus, Grafana, Loki, Alloy, FRITZ!Box exporter, dashboards, alerts
 ├── apps/             # Applications (one namespace per app)
 ├── charts/           # Custom Helm charts
-├── docs/             # Bootstrap guide, apps, secrets, certificates, logging, notifications, exporters, ADRs
+├── docs/             # Bootstrap guide, apps, secrets, certificates, logging, dashboards, notifications, exporters, ADRs
 └── scripts/          # Helper scripts for local use and CI
 ```
 

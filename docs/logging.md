@@ -80,6 +80,7 @@ Dashboards and alert rules reference it by this uid.
 The Loki chart ships its own dashboards as ConfigMaps (label `grafana_dashboard: "1"`). Useful
 on a single node: **Loki / Logs** and **Loki / Operational**. Dashboards for bloom filters and
 recording rules stay empty.
+Own dashboards and how to add them: [dashboards.md](dashboards.md).
 
 ### Queries (Explore → Loki)
 

@@ -109,11 +109,19 @@ false`), no extra labels needed.
 |---------------------------|--------------------|----------------------------------------------------|------------|
 | `CertificateExpiringSoon` | `cert-manager.yaml` | A certificate expires in less than 14 days (1h)    | `warning`  |
 | `CertificateNotReady`     | `cert-manager.yaml` | A certificate is not `Ready` (15m)                 | `critical` |
+| `FritzboxExporterDown`    | `fritzbox.yaml`    | Prometheus cannot scrape the exporter (5m)         | `warning`  |
+| `FritzboxUnreachable`     | `fritzbox.yaml`    | The box does not answer TR-064 (10m)               | `warning`  |
+| `FritzboxCollectorFailing` | `fritzbox.yaml`   | A collector fails while the box is reachable (15m) | `warning`  |
+| `FritzboxReconnected`     | `fritzbox.yaml`    | The internet is back for less than 15 minutes      | `warning`  |
 
 cert-manager renews 30 days before expiry – below 14 days, renewal has been failing for two
 weeks. The certificate's namespace is in the label `exported_namespace`: the cert-manager
 `ServiceMonitor` does not honor labels, so Prometheus sets `namespace` to the scraped pod
 (`cert-manager`) and renames the metric's own label.
+
+**Alerts about the internet connection** cannot be sent while it is down – the home network
+and Telegram are on opposite sides of it. `FritzboxReconnected` therefore reports the outage
+once the connection is back. Details: [fritzbox-exporter.md](fritzbox-exporter.md#alerts).
 
 **Adding a rule:**
 
