@@ -89,8 +89,8 @@ From here on Argo CD works on its own:
    certificate, middlewares, IngressRoutes and the Argo CD notifications secret. The Sealed
    Secrets in it are decrypted now – Telegram notifications work from this point on.
 4. Once that is healthy, `monitoring` (wave 2) installs kube-prometheus-stack (Prometheus,
-   Alertmanager, Grafana), Loki, Alloy, the FRITZ!Box exporter, the Grafana IngressRoute and
-   the alert rules. Alertmanager sends Prometheus alerts to Telegram from this point on. Alloy
+   Alertmanager, Grafana), Loki, Alloy, the FRITZ!Box exporter, the Grafana IngressRoute,
+   the dashboards and the alert rules. Alertmanager sends Prometheus alerts to Telegram from this point on. Alloy
    may log push errors for a minute until Loki is ready – it retries on its own.
 5. Once that is healthy, `apps` (wave 3) deploys the Apps in `apps/`. podinfo is the smoke
    test for all layers – check it as described in [apps.md](apps.md#podinfo).
