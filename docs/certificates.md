@@ -132,7 +132,7 @@ The secret `wildcard-lab-tls` is **created by cert-manager** and is not stored i
 | `crds.enabled: true` | Installs the CRDs (`Certificate`, `ClusterIssuer`, …) |
 | `crds.keep: true` | Adds `helm.sh/resource-policy: keep` to the CRDs. Only Helm itself honours it – Argo CD renders the chart with `helm template` and would prune the CRDs (and with them all certificates and issuers) if cert-manager were removed from Git |
 | `dns01RecursiveNameservers: "1.1.1.1:53,9.9.9.9:53"` + `dns01RecursiveNameserversOnly: true` | The self-check uses public DNS instead of the router (caching / DNS rebind protection could hide the TXT record) |
-| `prometheus.servicemonitor.enabled: true` | Prometheus scrapes cert-manager. The `ServiceMonitor` CRD comes from `prometheus-operator-crds` in the same wave ([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)) |
+| `prometheus.servicemonitor.enabled: true` | Prometheus scrapes cert-manager. The `ServiceMonitor` CRD comes from `prometheus-operator-crds` in the same wave ([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)). Grafana dashboard: [dashboards.md](dashboards.md#upstream-dashboards) |
 
 ---
 
