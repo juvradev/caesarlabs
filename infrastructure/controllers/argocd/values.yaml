@@ -23,4 +23,46 @@ configs:
 dex:
   enabled: false # local admin login only
 notifications:
-  enabled: false # comes with feat/argocd-notifications
+  enabled: true
+  secret:
+    create: false # argocd-notifications-secret comes from a Sealed Secret in infra-configs
+  notifiers:
+    service.telegram: |
+      token: $telegram-token
+  # One global subscription: every Application, including future layers and apps
+  subscriptions:
+    - recipients:
+        - telegram:9128368379
+      triggers:
+        - on-sync-failed
+        - on-health-degraded
+        - on-sync-status-unknown
+  templates:
+    template.app-sync-failed: |
+      message: |
+        ❌ {{.app.metadata.name}}: sync failed
+        {{.app.status.operationState.message}}
+        {{.context.argocdUrl}}/applications/argocd/{{.app.metadata.name}}
+    template.app-health-degraded: |
+      message: |
+        ⚠️ {{.app.metadata.name}}: health is Degraded
+        {{.context.argocdUrl}}/applications/argocd/{{.app.metadata.name}}
+    template.app-sync-status-unknown: |
+      message: |
+        ❓ {{.app.metadata.name}}: sync status is Unknown
+        {{range .app.status.conditions}}{{.message}}
+        {{end}}{{.context.argocdUrl}}/applications/argocd/{{.app.metadata.name}}
+  # Failures only: success triggers would fire for every layer on every merge
+  triggers:
+    trigger.on-sync-failed: |
+      - description: Application syncing has failed
+        send: [app-sync-failed]
+        when: app.status.operationState != nil and app.status.operationState.phase in ['Error', 'Failed']
+    trigger.on-health-degraded: |
+      - description: Application has degraded
+        send: [app-health-degraded]
+        when: app.status.health.status == 'Degraded'
+    trigger.on-sync-status-unknown: |
+      - description: Application status is Unknown
+        send: [app-sync-status-unknown]
+        when: app.status.sync.status == 'Unknown'

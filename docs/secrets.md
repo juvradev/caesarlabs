@@ -72,6 +72,10 @@ Replace the key pair before the certificate expires in 2036.
   `kustomization.yaml`.
 - A secret must be in the **namespace of its consumer** (e.g. the Cloudflare token for a
   `ClusterIssuer` lives in `cert-manager`).
+- **Exception – Argo CD:** Sealed Secrets for Argo CD live in `infrastructure/configs/`, not in
+  `infrastructure/controllers/argocd/`. The bootstrap applies that Component by hand before the
+  `SealedSecret` CRD exists ([bootstrap.md](bootstrap.md#3-install-argo-cd)), so a Sealed Secret
+  there would break it.
 - **Strict scope** (the default): a Sealed Secret only decrypts with exactly its name and
   namespace. Renaming or moving it means sealing it again.
 
@@ -151,6 +155,7 @@ Secrets. Steps: [bootstrap.md](bootstrap.md#2-load-the-sealing-key).
 | `cloudflare-api-token`   | `cert-manager` | `infrastructure/configs/cluster-issuers/cloudflare-api-token.sealed.yaml`   | Cloudflare user API token `cert-manager-caesarlabs` – **DNS: Edit + Zone: Read**, only zone `caesarlabs.org`. Used for Let's Encrypt DNS-01. | never   |
 | `traefik-dashboard-auth` | `traefik`      | `infrastructure/configs/traefik-dashboard/traefik-dashboard-auth.sealed.yaml` | htpasswd (bcrypt) for user admin, password in password manager                                 | never   |
 | `grafana-admin`          | `monitoring`   | `monitoring/controllers/kube-prometheus-stack/grafana-admin.sealed.yaml`    | Keys `admin-user` + `admin-password` for the Grafana login, password in password manager        | never   |
+| `argocd-notifications-secret` | `argocd`  | `infrastructure/configs/argocd-notifications/argocd-notifications-secret.sealed.yaml` | Key `telegram-token`: Telegram bot token from BotFather, stored in password manager. In infra-configs on purpose (see Conventions) | never   |
 
 **Not in Git**
 
@@ -163,8 +168,7 @@ Secrets. Steps: [bootstrap.md](bootstrap.md#2-load-the-sealing-key).
 
 | Secret                       | Namespace     | Purpose                                         |
 |------------------------------|---------------|-------------------------------------------------|
-| Alertmanager Telegram config | `monitoring`  | Bot token + chat ID for alerts                  |
-| Argo CD notifications        | `argocd`      | Bot token + chat ID for sync events             |
+| Alertmanager Telegram config | `monitoring`  | Bot token for alerts (same bot as Argo CD notifications, sealed again for `monitoring`) |
 | GHCR pull secret             | per app       | Only needed if container images are private     |
 
 > Keep this table up to date: every new secret gets a row. Only note **where** a credential is
