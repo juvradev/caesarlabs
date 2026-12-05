@@ -28,8 +28,11 @@ accessLog:
   format: json
 metrics:
   prometheus:
+    disableAPICheck: true
     serviceMonitor:
-      enabled: false # activate once prometheus stack is running
+      enabled: true
+    service:
+      enabled: true
 resources:
   requests:
     cpu: 50m

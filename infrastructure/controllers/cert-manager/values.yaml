@@ -6,7 +6,7 @@ dns01RecursiveNameserversOnly: true
 prometheus:
   enabled: true
   servicemonitor:
-    enabled: false # activate once prometheus stack is running
+    enabled: true
 resources:
   requests:
     cpu: 10m

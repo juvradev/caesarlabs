@@ -37,5 +37,10 @@
       matchUpdateTypes: ["minor", "patch", "digest"],
       automerge: true,
     },
+    {
+      description: "Monitoring Komponenten",
+      matchPackageNames: ["kube-prometheus-stack", "prometheus-operator-crds"],
+      groupName: "prometheus-operator",
+    },
   ],
 }

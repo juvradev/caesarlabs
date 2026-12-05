@@ -6,7 +6,7 @@ keyrenewperiod: "0"
 
 metrics:
   serviceMonitor:
-    enabled: false # activate once prometheus stack is running
+    enabled: true
 
 resources:
   requests:

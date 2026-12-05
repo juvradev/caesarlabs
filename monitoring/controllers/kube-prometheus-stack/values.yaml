@@ -1,0 +1,50 @@
+# CRDs come from infrastructure/controllers/prometheus-operator-crds (wave 0)
+crds:
+  enabled: false
+
+# k3s runs these inside one process and uses SQLite instead of etcd,
+# their endpoints are not reachable for scraping
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false
+
+prometheusOperator:
+  admissionWebhooks:
+    # cert-manager issues the webhook certificate instead of helm hook jobs
+    certManager:
+      enabled: true
+
+prometheus:
+  prometheusSpec:
+    # pick up monitors and rules from all components, not only this release
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    scrapeConfigSelectorNilUsesHelmValues: false
+    retention: 15d
+    retentionSize: 18GB # below the volume size, leaves room for the WAL
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 20Gi
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+      limits:
+        memory: 2Gi
+
+grafana:
+  admin:
+    existingSecret: grafana-admin # grafana-admin.sealed.yaml
+  testFramework:
+    enabled: false
