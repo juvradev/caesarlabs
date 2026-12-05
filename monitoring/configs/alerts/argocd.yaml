@@ -1,0 +1,29 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: argocd
+  namespace: monitoring
+spec:
+  groups:
+    - name: argocd
+      rules:
+        # Argo CD notifications already report failed syncs and Degraded apps.
+        # These catch what they miss (drift without a failed sync, a sync that
+        # never finishes) and still work if the notifications controller is broken
+        - alert: ArgoCdAppOutOfSync
+          expr: argocd_app_info{sync_status="OutOfSync"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Argo CD app {{ $labels.name }} is OutOfSync
+            description: Check `argocd app diff {{ $labels.name }}` and the sync status in the UI.
+
+        - alert: ArgoCdAppNotHealthy
+          expr: argocd_app_info{health_status=~"Progressing|Missing|Unknown"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Argo CD app {{ $labels.name }} is {{ $labels.health_status }}
+            description: Check `argocd app get {{ $labels.name }}` for the resource that does not become healthy.
