@@ -6,7 +6,9 @@ Grafana UI cannot be saved – Git stays the single source of truth.
 | Dashboard                          | Source                                     | Docs                                               |
 |------------------------------------|--------------------------------------------|----------------------------------------------------|
 | **Argo CD** (`uid: argocd`)        | `monitoring/configs/dashboards/argocd.json` (upstream `v3.6.4`) | [Argo CD](#argo-cd)                   |
+| **cert-manager** (`uid: cert-manager`) | `monitoring/configs/dashboards/cert-manager.json` (grafana.com 20842, rev. 3) | [Upstream dashboards](#upstream-dashboards) |
 | **FRITZ!Box** (`uid: fritzbox`)    | `monitoring/configs/dashboards/fritzbox.json` | [fritzbox-exporter.md](fritzbox-exporter.md#dashboard) |
+| **Traefik** (`uid: traefik`)       | `monitoring/configs/dashboards/traefik.json` (upstream `v3.8.0`) | [Upstream dashboards](#upstream-dashboards) |
 | Kubernetes / Node / Prometheus / … | kube-prometheus-stack chart                | –                                                  |
 | Loki / Logs, Loki / Operational    | Loki chart                                 | [logging.md](logging.md#grafana)                   |
 
@@ -51,8 +53,8 @@ configMapGenerator:
 2. Dashboard settings: set a fixed **`uid`** (e.g. `fritzbox`) so links stay stable, and a
    title.
 3. Export → Export as JSON with **"Export for sharing externally" off**. With it on, Grafana
-   replaces the datasource with `${DS_PROMETHEUS}` placeholders, which the sidecar cannot
-   resolve.
+   replaces the datasource with `${DS_PROMETHEUS}` placeholders for the import dialog, which
+   the sidecar cannot resolve.
 4. Save it as `monitoring/configs/dashboards/<name>.json` and add an entry to
    `configMapGenerator`.
 5. Check:
@@ -65,25 +67,8 @@ Panels reference the datasource by uid: **`prometheus`** (set by kube-prometheus
 **`loki`** (set in `values.yaml`). A dashboard using these uids works in every environment
 that provides them.
 
-**Using an upstream dashboard** (shipped by the project, e.g. Argo CD's
-`examples/dashboard.json`): download it pinned to the version that runs in the cluster and
-adjust it with `jq` instead of by hand, so the change is reproducible:
-
-```bash
-curl -sfL https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/examples/dashboard.json \
-  | jq '.uid = "argocd" | .title = "Argo CD"
-        | (.templating.list[] | select(.name == "namespace").current) = {"text": "argocd", "value": "argocd"}' \
-  > monitoring/configs/dashboards/argocd.json
-```
-
-- **Pinned tag, not `master`:** metric names change between releases. On a chart upgrade,
-  download the dashboard again for the new app version – a deliberate step with a reviewable
-  diff.
-- **Fixed `uid`:** upstream uids are random (`LCAgc9rWz`), a readable one keeps links stable.
-- **Datasource:** dashboards using a `$datasource` variable work as they are. Dashboards from
-  grafana.com usually contain `${DS_PROMETHEUS}` – replace it with the uid `prometheus`.
-- **Size:** ConfigMaps hold up to 1 MiB, and Argo CD's client-side apply stores the whole
-  object in an annotation (about 256 KB). `argocd.json` is about 110 KB.
+Dashboards shipped by a project or published on grafana.com are not rebuilt by hand – see
+[Upstream dashboards](#upstream-dashboards).
 
 **Changing a dashboard** works the same way: edit it in the UI, export it, replace the JSON,
 open a PR. The UI refuses to save (`allowUiUpdates: false`).
@@ -166,6 +151,76 @@ Grafana runs at `http://localhost:3000`. Afterwards: `docker compose down` and
 
 ---
 
+## Upstream dashboards
+
+Dashboards for third-party components are taken from upstream instead of built by hand. They
+are downloaded pinned to a version and adjusted with `jq`, so every change is reproducible from
+the command in this table:
+
+| Dashboard    | Source                                                                 | Pinned to          |
+|--------------|------------------------------------------------------------------------|--------------------|
+| Argo CD      | `argoproj/argo-cd` – `examples/dashboard.json`                         | tag `v3.6.4`       |
+| Traefik      | `traefik/traefik` – `contrib/grafana/traefik-kubernetes.json`          | tag `v3.8.0`       |
+| cert-manager | grafana.com [20842](https://grafana.com/grafana/dashboards/20842) (community, chrede88) | revision `3` |
+
+```bash
+curl -sfL https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/examples/dashboard.json \
+  | jq '.uid = "argocd" | .title = "Argo CD"
+        | (.templating.list[] | select(.name == "namespace").current) = {"text": "argocd", "value": "argocd"}' \
+  > monitoring/configs/dashboards/argocd.json
+```
+
+```bash
+curl -sfL https://raw.githubusercontent.com/traefik/traefik/v3.8.0/contrib/grafana/traefik-kubernetes.json \
+  | jq '.uid = "traefik" | .title = "Traefik"' \
+  > monitoring/configs/dashboards/traefik.json
+```
+
+```bash
+curl -sfL https://grafana.com/api/dashboards/20842/revisions/3/download \
+  | jq '.uid = "cert-manager" | .title = "cert-manager"
+        | (.templating.list[] | select(.name == "cluster")) |= (.allValue = ".*" | .hide = 2)' \
+  > monitoring/configs/dashboards/cert-manager.json
+```
+
+- **Pinned tag / revision, not `master` or the latest revision:** metric names change between
+  releases. Argo CD and Traefik are pinned to the `appVersion` of their chart. On a chart
+  upgrade, run the command again with the new version – a deliberate step with a reviewable
+  diff.
+- **Fixed `uid`:** upstream uids are random (`LCAgc9rWz`), a readable one keeps links stable.
+- **Datasource:** a dashboard works as it is if it selects the datasource through a template
+  variable – `$datasource` (Argo CD, cert-manager) or a variable that happens to be named
+  `DS_PROMETHEUS` (Traefik). A `${DS_PROMETHEUS}` **without** such a variable is an import
+  placeholder: replace it with the uid `prometheus`. Check with
+  `jq '.templating.list[] | select(.type == "datasource") | .name' <file>`.
+- **Size:** ConfigMaps hold up to 1 MiB, and Argo CD's client-side apply stores the whole
+  object in an annotation (about 256 KB). The largest file, `argocd.json`, has about 110 KB.
+
+**Why these sources:**
+
+- **Traefik:** the project ships `traefik.json` (standalone) and `traefik-kubernetes.json`.
+  The Kubernetes variant groups by Kubernetes services. It needs the `service` and `entrypoint`
+  labels on the metrics – on by default in Traefik v3 (`addServicesLabels`,
+  `addEntryPointsLabels` are not set in `values.yaml`).
+- **cert-manager:** the project ships no dashboard. `cert-manager-mixin` only contains a
+  Jsonnet template that needs rendering, and grafana.com 11001 (2019) shows Deployments rather
+  than certificates. 20842 shows certificates, expiry, renewals and ACME requests.
+- **cert-manager `cluster` variable:** 20842 is built for several clusters and filters every
+  query on `cluster=~"$cluster"`. This Prometheus sets no `cluster` label, so the variable has
+  no values. `allValue: ".*"` makes "All" match series without the label, `hide: 2` hides the
+  useless variable.
+- **cert-manager `exported_namespace`:** the dashboard filters on it, which matches this setup:
+  the chart's `ServiceMonitor` keeps `honorLabels: false`, so the certificate's namespace label
+  is renamed to `exported_namespace`.
+
+Check after a sync:
+
+- **Traefik:** *Most requested services* lists the IngressRoutes (Argo CD, Grafana, podinfo).
+- **cert-manager:** *Valid Certificates* is at least 1 (`wildcard-lab`), *Time to Expiration*
+  shows the days until the wildcard certificate expires.
+
+---
+
 ## Argo CD
 
 Argo CD exposes Prometheus metrics from four components. The chart only creates the metrics
@@ -224,4 +279,6 @@ Then in Prometheus *Status → Targets*: four `argocd-*-metrics` jobs, all `UP`.
 | "Cannot save provisioned dashboard"        | Expected: change it in Git (export, replace the JSON).                                          |
 | Argo CD dashboard empty                    | Variable *namespace* is not `argocd`, or the targets are down (Prometheus *Status → Targets*). A missing job usually means `metrics.enabled` is missing for that component. |
 | Argo CD panels show data, but some stay empty | A `jobLabel` in the `ServiceMonitor`, or a dashboard from another version than the running Argo CD. |
+| cert-manager dashboard empty               | The `cluster` variable lost `allValue: ".*"` (e.g. after a new download without the `jq` step). |
+| Traefik: no services listed                | `addServicesLabels` was set to `false` in `infrastructure/controllers/traefik/values.yaml`. |
 | Two dashboards with the same title          | Two JSON files share a `uid` or a title in the same folder – give each its own `uid`.          |

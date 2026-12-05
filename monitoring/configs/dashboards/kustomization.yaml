@@ -9,6 +9,12 @@ configMapGenerator:
   - name: dashboard-argocd
     files:
       - argocd.json
+  - name: dashboard-cert-manager
+    files:
+      - cert-manager.json
   - name: dashboard-fritzbox
     files:
       - fritzbox.json
+  - name: dashboard-traefik
+    files:
+      - traefik.json
