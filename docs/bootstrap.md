@@ -84,9 +84,11 @@ From here on Argo CD works on its own:
 
 1. `root` creates the layer Applications from `clusters/caesarlabs/layers/`.
 2. `infra-controllers` (wave 0) installs Argo CD (taking over step 3), cert-manager,
-   Sealed Secrets and Traefik.
+   Sealed Secrets, Traefik and the Prometheus Operator CRDs.
 3. Once it is healthy, `infra-configs` (wave 1) applies ClusterIssuers, the wildcard
    certificate, middlewares and IngressRoutes. The Sealed Secrets in it are decrypted now.
+4. Once that is healthy, `monitoring` (wave 2) installs kube-prometheus-stack (Prometheus,
+   Alertmanager, Grafana) and the Grafana IngressRoute.
 
 Follow the progress:
 
@@ -103,7 +105,7 @@ kubectl get secret cloudflare-api-token -n cert-manager
 
 ---
 
-## 5. First login to Argo CD
+## 5. First login (Argo CD, Grafana)
 
 The UI is at `https://argocd.lab.caesarlabs.org` once DNS points to the server and the
 certificate is issued. Until then, use a port-forward:
@@ -130,6 +132,11 @@ kubectl -n argocd delete secret argocd-initial-admin-secret
 
 ---
 
+Grafana is at `https://grafana.lab.caesarlabs.org`. Log in as `admin` with the password from
+the password manager (Sealed Secret `grafana-admin`), no initial secret to clean up.
+
+---
+
 ## 6. Certificates
 
 The wildcard certificate starts with `letsencrypt-staging`. Continue with the go-live procedure
@@ -144,6 +151,8 @@ in [certificates.md](certificates.md#go-live-procedure-december).
 | `SealedSecret`: `no key could decrypt secret` | Step 2 was skipped or came too late, so the controller generated its own key. Delete the generated key Secret (`kubectl get secret -n kube-system -l sealedsecrets.bitnami.com/sealed-secrets-key`), load the sealing key as in step 2 and restart the controller: `kubectl -n kube-system rollout restart deployment/sealed-secrets-controller`. |
 | `infra-configs` stays `Progressing` / waits forever | `infra-controllers` is not healthy yet – open it in the UI or with `argocd app get infra-controllers` and look for the unhealthy resource. |
 | `infra-configs` starts before `infra-controllers` is healthy | The Application health check is missing in `infrastructure/controllers/argocd/values.yaml`. |
+| A layer is `Synced` / `Healthy` but deploys nothing | The layer folder has no top-level `kustomization.yaml`, so Argo CD reads it as plain manifests and skips the subfolders. |
+| `infra-controllers` fails with `no matches for kind "ServiceMonitor"` | `prometheus-operator-crds` is missing from `infrastructure/controllers/kustomization.yaml` ([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)). |
 | Component shows no Helm resources | `kustomize.buildOptions: --enable-helm` is missing in the Argo CD config. |
 | Two Traefik instances / port conflict | k3s was installed without `--disable traefik`. Reinstall k3s with the flag. |
 | UI redirects in a loop | `server.insecure: true` is missing – Argo CD redirects to HTTPS behind Traefik. |

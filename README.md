@@ -120,7 +120,7 @@ More details: [`docs/secrets.md`](docs/secrets.md)
 - [x] Let's Encrypt ClusterIssuers (staging & prod)
 - [x] Traefik & cert-manager
 - [x] Argo CD & Sealed Secrets (replacing Flux & SOPS)
-- [ ] kube-prometheus-stack
+- [x] kube-prometheus-stack
 - [ ] Loki & Alloy
 - [ ] Argo CD & Alertmanager notifications
 - [ ] Server setup & Argo CD bootstrap
