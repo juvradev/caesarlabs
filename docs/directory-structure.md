@@ -10,7 +10,7 @@
 - `infrastructure/` – cluster foundation: `controllers` (e.g. Argo CD, Traefik, cert-manager,
   Sealed Secrets) and `configs` (e.g. ClusterIssuers, IngressRoutes)
 - `monitoring/` – observability stack: `controllers` (Prometheus, Grafana, Alertmanager, Loki,
-  Alloy) and `configs` (dashboards and alerts)
+  Alloy, FRITZ!Box exporter) and `configs` (dashboards and alerts)
 - `scripts/` – helper scripts used locally and in CI (manifest validation, plain Secret check)
 - `.gitignore` – files that are never tracked
 - `.gitleaks.toml` – gitleaks config: default rules, `*.sealed.yaml` allowlisted
