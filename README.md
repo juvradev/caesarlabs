@@ -43,7 +43,7 @@ flowchart LR
 ```
 
 1. Every change starts on a short-lived branch (`feat/…`, `fix/…`, `chore/…`).
-2. A pull request triggers the CI checks: `yamllint`, `kustomize build` + `kubeconform`, `promtool` for the alert rules, a check of the Grafana dashboards, `gitleaks` and a check that no plain Secret is committed.
+2. A pull request triggers the CI checks: `yamllint`, `kustomize build` + `kubeconform`, `promtool` checks and unit tests for the alert rules, a check of the Grafana dashboards, `gitleaks` and a check that no plain Secret is committed.
 3. After a squash merge into `main`, Argo CD applies the change to the cluster.
 4. Rollbacks are done with `git revert`, never with manual `kubectl` changes.
 
@@ -78,7 +78,8 @@ A detailed explanation can be found in [`docs/`](docs/).
 brew install git gh kubectl helm kustomize argocd kubeseal yq jq yamllint kubeconform gitleaks pre-commit prometheus
 ```
 
-`prometheus` is only needed for `promtool`, which the pre-commit hook for alert rules uses.
+`prometheus` is only needed for `promtool`, which the pre-commit hooks use to check and unit-test
+the alert rules. `jq` checks the Grafana dashboards.
 
 **Enable pre-commit hooks** (once per clone)
 
@@ -126,6 +127,9 @@ More details: [`docs/secrets.md`](docs/secrets.md)
 - [x] kube-prometheus-stack
 - [x] Loki & Alloy
 - [x] Argo CD & Alertmanager notifications
+- [x] Grafana dashboards for Argo CD, Traefik & cert-manager
+- [x] Alert rule checks & unit tests, dashboard checks in CI
 - [ ] Server setup & Argo CD bootstrap
 - [ ] First applications (podinfo smoke test done)
+- [ ] Own Grafana dashboards: Homelab Overview & Apps (needs the running cluster)
 - [ ] Backup strategy for persistent volumes
