@@ -156,6 +156,7 @@ Secrets. Steps: [bootstrap.md](bootstrap.md#2-load-the-sealing-key).
 | `traefik-dashboard-auth` | `traefik`      | `infrastructure/configs/traefik-dashboard/traefik-dashboard-auth.sealed.yaml` | htpasswd (bcrypt) for user admin, password in password manager                                 | never   |
 | `grafana-admin`          | `monitoring`   | `monitoring/controllers/kube-prometheus-stack/grafana-admin.sealed.yaml`    | Keys `admin-user` + `admin-password` for the Grafana login, password in password manager        | never   |
 | `argocd-notifications-secret` | `argocd`  | `infrastructure/configs/argocd-notifications/argocd-notifications-secret.sealed.yaml` | Key `telegram-token`: Telegram bot token from BotFather, stored in password manager. In infra-configs on purpose (see Conventions) | never   |
+| `fritzbox-exporter`      | `monitoring`   | `monitoring/controllers/fritzbox-exporter/fritzbox-exporter.sealed.yaml`    | Key `password`: FRITZ!Box user `prometheus` (TR-064), password in password manager. Username is set in the Deployment | never   |
 | `alertmanager-telegram`  | `monitoring`   | `monitoring/controllers/kube-prometheus-stack/alertmanager-telegram.sealed.yaml` | Key `telegram-token`: same bot token as `argocd-notifications-secret`, mounted into Alertmanager as a file | never   |
 
 **Not in Git**

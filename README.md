@@ -21,6 +21,7 @@ with this repository as the **single source of truth**: if it is not in Git, it 
 | Secrets            | [Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets) |
 | Metrics & alerting | Prometheus, Alertmanager, Grafana (kube-prometheus-stack) |
 | Logging            | Loki + Grafana Alloy                                      |
+| Home network       | [fritzbox_exporter](https://github.com/juvradev/fritzbox_exporter) (self-written) |
 | CI                 | GitHub Actions                                            |
 | Dependency updates | [Renovate](https://docs.renovatebot.com)                  |
 | Container images   | GitHub Container Registry (GHCR)                          |
@@ -54,10 +55,10 @@ flowchart LR
 ├── .github/          # CI workflows & Renovate config
 ├── clusters/         # Argo CD entry point per cluster (root + layer Applications)
 ├── infrastructure/   # Argo CD, Traefik, cert-manager, Sealed Secrets, ClusterIssuers
-├── monitoring/       # Prometheus, Grafana, Loki, Alloy, dashboards, alerts
+├── monitoring/       # Prometheus, Grafana, Loki, Alloy, FRITZ!Box exporter, dashboards, alerts
 ├── apps/             # Applications (one namespace per app)
 ├── charts/           # Custom Helm charts
-├── docs/             # Bootstrap guide, apps, secrets, certificates, logging, notifications, ADRs
+├── docs/             # Bootstrap guide, apps, secrets, certificates, logging, notifications, exporters, ADRs
 └── scripts/          # Helper scripts for local use and CI
 ```
 
