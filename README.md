@@ -122,7 +122,7 @@ More details: [`docs/secrets.md`](docs/secrets.md)
 - [x] Argo CD & Sealed Secrets (replacing Flux & SOPS)
 - [x] kube-prometheus-stack
 - [x] Loki & Alloy
-- [ ] Argo CD & Alertmanager notifications (Argo CD done)
+- [x] Argo CD & Alertmanager notifications
 - [ ] Server setup & Argo CD bootstrap
 - [ ] First applications
 - [ ] Backup strategy for persistent volumes

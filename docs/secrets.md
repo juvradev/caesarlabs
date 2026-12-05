@@ -156,6 +156,7 @@ Secrets. Steps: [bootstrap.md](bootstrap.md#2-load-the-sealing-key).
 | `traefik-dashboard-auth` | `traefik`      | `infrastructure/configs/traefik-dashboard/traefik-dashboard-auth.sealed.yaml` | htpasswd (bcrypt) for user admin, password in password manager                                 | never   |
 | `grafana-admin`          | `monitoring`   | `monitoring/controllers/kube-prometheus-stack/grafana-admin.sealed.yaml`    | Keys `admin-user` + `admin-password` for the Grafana login, password in password manager        | never   |
 | `argocd-notifications-secret` | `argocd`  | `infrastructure/configs/argocd-notifications/argocd-notifications-secret.sealed.yaml` | Key `telegram-token`: Telegram bot token from BotFather, stored in password manager. In infra-configs on purpose (see Conventions) | never   |
+| `alertmanager-telegram`  | `monitoring`   | `monitoring/controllers/kube-prometheus-stack/alertmanager-telegram.sealed.yaml` | Key `telegram-token`: same bot token as `argocd-notifications-secret`, mounted into Alertmanager as a file | never   |
 
 **Not in Git**
 
@@ -168,7 +169,6 @@ Secrets. Steps: [bootstrap.md](bootstrap.md#2-load-the-sealing-key).
 
 | Secret                       | Namespace     | Purpose                                         |
 |------------------------------|---------------|-------------------------------------------------|
-| Alertmanager Telegram config | `monitoring`  | Bot token for alerts (same bot as Argo CD notifications, sealed again for `monitoring`) |
 | GHCR pull secret             | per app       | Only needed if container images are private     |
 
 > Keep this table up to date: every new secret gets a row. Only note **where** a credential is
@@ -206,6 +206,7 @@ its source (password manager / provider).
 |-------------------------------------------------------------|---------------------------------------------------------------------------------------------|
 | `SealedSecret` status: `no key could decrypt secret`        | The controller does not have the sealing key – check the labelled Secret in `kube-system`, then restart the controller. |
 | Secret not created, status mentions name / namespace        | Strict scope: the file was sealed for a different name or namespace. Seal it again.       |
+| `no key could decrypt secret`, but the sealing key is loaded | `metadata.name` was changed after sealing (compare with `spec.template.metadata.name`). Seal it again with the final name. |
 | `no-plain-secrets` fails                                    | A plain `kind: Secret` is staged. Seal it instead and delete the plain file.               |
 | `gitleaks` flags a `.sealed.yaml`                           | The file name does not end with `.sealed.yaml`, so the allowlist does not apply.          |
 | `kubeseal`: `cannot fetch certificate`                      | `--cert` is missing – without it `kubeseal` tries to reach the cluster.                    |
