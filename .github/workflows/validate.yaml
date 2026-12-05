@@ -43,6 +43,7 @@ jobs:
           helm version
       - name: Validate manifests
         run: ./scripts/validate.sh
+
   prometheus-rules:
     runs-on: ubuntu-latest
     steps:

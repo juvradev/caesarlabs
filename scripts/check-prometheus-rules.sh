@@ -4,6 +4,8 @@ set -euo pipefail
 # Checks the rules of every PrometheusRule manifest with promtool.
 # promtool expects a plain rule file (groups: ...), so the spec is extracted first.
 # Files without a PrometheusRule are skipped.
+# without yq every file would be skipped and the check would pass silently
+command -v yq >/dev/null || { echo "yq is required"; exit 1; }
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
