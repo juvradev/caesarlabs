@@ -57,7 +57,7 @@ flowchart LR
 ├── monitoring/       # Prometheus, Grafana, Loki, Alloy, dashboards, alerts
 ├── apps/             # Applications (one namespace per app)
 ├── charts/           # Custom Helm charts
-├── docs/             # Bootstrap guide, secrets & certificate docs, ADRs
+├── docs/             # Bootstrap guide, secrets, certificate & logging docs, ADRs
 └── scripts/          # Helper scripts for local use and CI
 ```
 
@@ -121,7 +121,7 @@ More details: [`docs/secrets.md`](docs/secrets.md)
 - [x] Traefik & cert-manager
 - [x] Argo CD & Sealed Secrets (replacing Flux & SOPS)
 - [x] kube-prometheus-stack
-- [ ] Loki & Alloy
+- [x] Loki & Alloy
 - [ ] Argo CD & Alertmanager notifications
 - [ ] Server setup & Argo CD bootstrap
 - [ ] First applications

@@ -88,7 +88,8 @@ From here on Argo CD works on its own:
 3. Once it is healthy, `infra-configs` (wave 1) applies ClusterIssuers, the wildcard
    certificate, middlewares and IngressRoutes. The Sealed Secrets in it are decrypted now.
 4. Once that is healthy, `monitoring` (wave 2) installs kube-prometheus-stack (Prometheus,
-   Alertmanager, Grafana) and the Grafana IngressRoute.
+   Alertmanager, Grafana), Loki, Alloy and the Grafana IngressRoute. Alloy may log push errors
+   for a minute until Loki is ready – it retries on its own.
 
 Follow the progress:
 
@@ -152,6 +153,7 @@ in [certificates.md](certificates.md#go-live-procedure-december).
 | `infra-configs` stays `Progressing` / waits forever | `infra-controllers` is not healthy yet – open it in the UI or with `argocd app get infra-controllers` and look for the unhealthy resource. |
 | `infra-configs` starts before `infra-controllers` is healthy | The Application health check is missing in `infrastructure/controllers/argocd/values.yaml`. |
 | A layer is `Synced` / `Healthy` but deploys nothing | The layer folder has no top-level `kustomization.yaml`, so Argo CD reads it as plain manifests and skips the subfolders. |
+| Grafana Explore shows no Loki logs | Check `kubectl -n monitoring logs ds/alloy` for push errors and that `loki-0` is `Ready`. More in [logging.md](logging.md#troubleshooting). |
 | `infra-controllers` fails with `no matches for kind "ServiceMonitor"` | `prometheus-operator-crds` is missing from `infrastructure/controllers/kustomization.yaml` ([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)). |
 | Component shows no Helm resources | `kustomize.buildOptions: --enable-helm` is missing in the Argo CD config. |
 | Two Traefik instances / port conflict | k3s was installed without `--disable traefik`. Reinstall k3s with the flag. |
