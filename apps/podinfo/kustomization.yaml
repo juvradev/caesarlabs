@@ -10,3 +10,4 @@ helmCharts:
     releaseName: podinfo
     namespace: podinfo
     valuesFile: values.yaml
+    skipTests: true

@@ -10,6 +10,6 @@ spec:
     - match: Host(`podinfo.lab.caesarlabs.org`)
       kind: Rule
       services:
-        - name: kube-prometheus-stack-grafana
+        - name: podinfo
           port: 9898
   tls: {}
