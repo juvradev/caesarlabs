@@ -1,0 +1,30 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cert-manager
+  namespace: monitoring
+spec:
+  groups:
+    - name: cert-manager
+      rules:
+        # cert-manager renews 30 days before expiry, so below 14 days
+        # renewal has been failing for more than two weeks
+        - alert: CertificateExpiringSoon
+          expr: certmanager_certificate_expiration_timestamp_seconds - time() < 14 * 24 * 3600
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Certificate {{ $labels.exported_namespace }}/{{ $labels.name }}
+              expires in {{ $value | humanizeDuration }}
+            description: Renewal is failing. Check `kubectl describe certificate -n {{ $labels.exported_namespace }} {{ $labels.name }}`.
+
+        - alert: CertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="False"} == 1
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} is not ready
+            description: Check `kubectl describe certificate -n {{ $labels.exported_namespace }} {{ $labels.name }}` and the cert-manager logs.

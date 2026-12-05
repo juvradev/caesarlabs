@@ -89,8 +89,9 @@ From here on Argo CD works on its own:
    certificate, middlewares, IngressRoutes and the Argo CD notifications secret. The Sealed
    Secrets in it are decrypted now – Telegram notifications work from this point on.
 4. Once that is healthy, `monitoring` (wave 2) installs kube-prometheus-stack (Prometheus,
-   Alertmanager, Grafana), Loki, Alloy and the Grafana IngressRoute. Alloy may log push errors
-   for a minute until Loki is ready – it retries on its own.
+   Alertmanager, Grafana), Loki, Alloy, the Grafana IngressRoute and the alert rules.
+   Alertmanager sends Prometheus alerts to Telegram from this point on. Alloy may log push
+   errors for a minute until Loki is ready – it retries on its own.
 
 Follow the progress:
 
@@ -156,7 +157,7 @@ in [certificates.md](certificates.md#go-live-procedure-december).
 | A layer is `Synced` / `Healthy` but deploys nothing | The layer folder has no top-level `kustomization.yaml`, so Argo CD reads it as plain manifests and skips the subfolders. |
 | Grafana Explore shows no Loki logs | Check `kubectl -n monitoring logs ds/alloy` for push errors and that `loki-0` is `Ready`. More in [logging.md](logging.md#troubleshooting). |
 | `infra-controllers` fails with `no matches for kind "ServiceMonitor"` | `prometheus-operator-crds` is missing from `infrastructure/controllers/kustomization.yaml` ([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)). |
-| No Telegram message on a failed sync | See [notifications.md](notifications.md#troubleshooting). |
+| No Telegram message on a failed sync or a firing alert | See [notifications.md](notifications.md#troubleshooting). |
 | Component shows no Helm resources | `kustomize.buildOptions: --enable-helm` is missing in the Argo CD config. |
 | Two Traefik instances / port conflict | k3s was installed without `--disable traefik`. Reinstall k3s with the flag. |
 | UI redirects in a loop | `server.insecure: true` is missing – Argo CD redirects to HTTPS behind Traefik. |

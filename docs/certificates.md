@@ -211,9 +211,9 @@ managed in Git.
 ## Monitoring
 
 - cert-manager ships a `ServiceMonitor` (see the configuration notes above).
-- Planned: alert when a certificate expires soon, based on
-  `certmanager_certificate_expiration_timestamp_seconds` – an unnoticed failed renewal is a
-  classic outage.
+- Alerts `CertificateExpiringSoon` (< 14 days left) and `CertificateNotReady` are sent to
+  Telegram – an unnoticed failed renewal is a classic outage. Rules and routing:
+  [notifications.md](notifications.md#alert-rules).
 
 ---
 
