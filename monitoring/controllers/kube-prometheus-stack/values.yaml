@@ -55,3 +55,24 @@ grafana:
       uid: loki # stable reference for dashboards and alerts
       url: http://loki.monitoring.svc:3100
       access: proxy
+
+alertmanager:
+  alertmanagerSpec:
+    # mounted at /etc/alertmanager/secrets/alertmanager-telegram/
+    secrets:
+      - alertmanager-telegram
+  config:
+    route:
+      receiver: "null"
+      group_by: ["namespace"]
+      routes:
+        - receiver: telegram
+          matchers:
+            - severity =~ "warning|critical"
+    receivers:
+      - name: "null"
+      - name: telegram
+        telegram_configs:
+          - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/telegram-token
+            chat_id: 9128368379
+            send_resolved: true

@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: alertmanager-telegram
+  namespace: monitoring
+spec:
+  encryptedData:
+    telegram-token: AgAxFX1ZIJOXpWUXtR3+PKKIl/r6UQ7EEH7boyZglXq6DsanVQ4YRaVLlHruzUlwDvP9Ev6bbo1+YQ8HOWAYcCCGWb3RTDa/z72zPmqiM2PQUT3YESuHBTRN4sJfqUNJXfbl3ytB3+/vre7q+3UBzYSmtZSScRRDC4Cgjxy212+mLAajJwxid9v4xDQHpy2EXfmBOrz9rK+6mhxMifcowBj6GezA0u6unIvPcf8xdlIuN51zvKsA18Dq9aDCQHNd9qBX/9MPW9FV6b3MlQACf17oZot2EFaV6nVPHsV32sXTiw3Gt8lgtWKE8DqghMw1h9WkNsgq9c/dnM37m2GGT6XZ38M0HxV/it1xVT9IfpzohFYLLamUeblVUx+BtVCcV4Y+Qp+CScCY5ZtT/0orkFNDOYL8tnjUAln3p3UvwyrWSJVpZFcvcyQtZ6yW7O7viq5Aiyd7sgl+YCqYB2PTXPVAnsW37TRsQCjYrHHmvN/Nq+L12jmYdIzmiAd2mC9CoNo1QrQPuSj78Sx9rp6TanN/4bdigpfR/wMoq3BYt5a0/euxqsdrM8w2rBPi8rYyeeQUYegOuQV6vizv2w6ncmOJCPgY0bzQT89q9vpq+8+2RnDc5boVj0W9tFoxa3I470cTTBsBMiu5IyKJw2YYvz8x8VllziY1vbKlpQ/mNoyvTq7bQGzZUgxJmtKzy8XcOHkozGEmYSKvdICgIComcAaqmVs0sYEwYST6quCwFCk9J5HZEXVeWqxxsl+2TPXH
+  template:
+    metadata:
+      name: alertmanager-notifications-secret
+      namespace: monitoring
