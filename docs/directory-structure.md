@@ -43,3 +43,8 @@ still shows `Healthy`.
 CRDs that other layers depend on live in `infra-controllers`, e.g.
 `prometheus-operator-crds`, so every Component can ship its own `ServiceMonitor`
 ([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)).
+
+**Exception – Argo CD:** the bootstrap applies `infrastructure/controllers/argocd` by hand before
+any other CRD exists. Resources that extend Argo CD and need a CRD (Sealed Secrets,
+`ServiceMonitor`) live in `infrastructure/configs/argocd-*` instead
+([bootstrap.md](bootstrap.md#3-install-argo-cd)).
