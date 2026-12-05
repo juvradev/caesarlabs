@@ -3,10 +3,13 @@ kind: Service
 metadata:
   name: fritzbox-exporter
   namespace: monitoring
+  labels:
+    app.kubernetes.io/name: fritzbox-exporter
 spec:
   selector:
     app.kubernetes.io/name: fritzbox-exporter
   ports:
-    - protocol: TCP
+    - name: metrics
+      protocol: TCP
       port: 9133
       targetPort: metrics

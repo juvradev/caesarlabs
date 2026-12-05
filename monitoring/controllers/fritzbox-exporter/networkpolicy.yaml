@@ -2,7 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: fritzbox-exporter
-  namespace: fritzbox-exporter
+  namespace: monitoring
 spec:
   podSelector:
     matchLabels:

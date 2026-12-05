@@ -27,7 +27,7 @@ spec:
           image: ghcr.io/juvradev/fritzbox_exporter:1.0.0
           env:
             - name: FRITZBOX_URL
-              value: http://192.168.178.1:49000 #CHANGE TO ACTUAL URL
+              value: http://10.10.0.1:49000
             - name: FRITZBOX_USERNAME
               value: prometheus
             - name: FRITZBOX_PASSWORD
@@ -53,7 +53,6 @@ spec:
               cpu: 10m
               memory: 32Mi
             limits:
-              cpu: 250m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
