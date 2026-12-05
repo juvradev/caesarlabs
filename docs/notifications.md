@@ -105,6 +105,13 @@ rules are `PrometheusRule` resources in `monitoring/configs/alerts/`, one file p
 Prometheus picks up every `PrometheusRule` in the cluster (`ruleSelectorNilUsesHelmValues:
 false`), no extra labels needed.
 
+**Validation:** `promtool` only reads plain rule files (`groups: …`), not Kubernetes resources.
+`scripts/check-prometheus-rules.sh` therefore extracts `.spec` of every `PrometheusRule` with
+`yq` and checks it with `promtool check rules --lint=all --lint-fatal`. It runs as pre-commit
+hook and as CI job `prometheus-rules`. The CI pins `promtool` to the Prometheus version of
+kube-prometheus-stack (`PROMETHEUS_VERSION` in `validate.yaml`) – keep both in line on an
+upgrade.
+
 | Alert                     | File               | Fires when                                         | Severity   |
 |---------------------------|--------------------|----------------------------------------------------|------------|
 | `CertificateExpiringSoon` | `cert-manager.yaml` | A certificate expires in less than 14 days (1h)    | `warning`  |
@@ -129,7 +136,9 @@ once the connection is back. Details: [fritzbox-exporter.md](fritzbox-exporter.m
 2. Add it to a `PrometheusRule` with `for`, a `severity` label (`warning` or `critical`, or it
    is dropped) and a `summary` annotation – annotations are the message text, labels are for
    routing.
-3. After the sync, check it under Prometheus → Alerts.
+3. Commit: pre-commit and CI run `promtool check rules` on it (PromQL syntax, templates in
+   annotations, duplicate rules). Locally: `scripts/check-prometheus-rules.sh <file>`.
+4. After the sync, check it under Prometheus → Alerts.
 
 ---
 

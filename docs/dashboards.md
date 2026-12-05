@@ -61,7 +61,12 @@ configMapGenerator:
 
    ```bash
    kustomize build monitoring/configs | yq 'select(.kind == "ConfigMap") | .metadata.name + " " + .metadata.labels.grafana_dashboard'
+   ./scripts/check-dashboards.sh
    ```
+
+   `check-dashboards.sh` also runs as pre-commit hook and as CI job `dashboards`: every JSON
+   file must parse and have a `uid`, and no `uid` may be used twice. It always checks the whole
+   folder, because a duplicate involves a file that did not change.
 
 Panels reference the datasource by uid: **`prometheus`** (set by kube-prometheus-stack) and
 **`loki`** (set in `values.yaml`). A dashboard using these uids works in every environment
@@ -281,4 +286,5 @@ Then in Prometheus *Status → Targets*: four `argocd-*-metrics` jobs, all `UP`.
 | Argo CD panels show data, but some stay empty | A `jobLabel` in the `ServiceMonitor`, or a dashboard from another version than the running Argo CD. |
 | cert-manager dashboard empty               | The `cluster` variable lost `allValue: ".*"` (e.g. after a new download without the `jq` step). |
 | Traefik: no services listed                | `addServicesLabels` was set to `false` in `infrastructure/controllers/traefik/values.yaml`. |
-| Two dashboards with the same title          | Two JSON files share a `uid` or a title in the same folder – give each its own `uid`.          |
+| Two dashboards with the same title          | Two JSON files share a title in the same folder – rename one. A shared `uid` is caught by `check-dashboards.sh`. |
+| `check-dashboards.sh`: `uid used more than once` | A copied or re-downloaded dashboard kept its `uid` – set its own with `jq '.uid = "<name>"'`. |

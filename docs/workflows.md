@@ -80,7 +80,8 @@ git switch main && git pull && git switch -c feat/<name>
 git add . && git commit -m "feat: add traefik"
 ```
 
-pre-commit runs automatically (whitespace, yamllint, gitleaks, plain Secret check, …).
+pre-commit runs automatically (whitespace, yamllint, gitleaks, plain Secret check, `promtool` for
+alert rules, dashboard check, …).
 
 - If a hook **modified files** ("files were modified by this hook"): `git add .` and commit again.
 - If a hook **failed**: fix the reported line and commit again.
@@ -101,6 +102,8 @@ gh pr create --fill
 |------------------|----------------|-----------------------------------------------------------|
 | `yamllint`       | validate       | YAML syntax and formatting (`--strict`: warnings fail)    |
 | `kubeconform`    | validate       | `kustomize build --enable-helm` + schema validation of all manifests, including rendered Helm charts |
+| `prometheus-rules` | validate     | `promtool check rules` on every `PrometheusRule` (`scripts/check-prometheus-rules.sh`) |
+| `dashboards`     | validate       | Grafana dashboards are valid JSON with a unique `uid` (`scripts/check-dashboards.sh`) |
 | `gitleaks`       | security       | Secret scan over the full Git history                     |
 | `no-plain-secrets` | security     | No tracked YAML file contains a plain `kind: Secret`      |
 
@@ -235,5 +238,7 @@ Overview of all dependencies and open updates: the pinned **Dependency Dashboard
 | Shell shows continuation lines (`•`) after `git commit`  | Missing closing `"` in the commit message – `Ctrl+C` and retype.           |
 | `error: src refspec <branch> does not match any`         | The branch has no commit yet – usually a pre-commit hook aborted the commit. Check `git log --oneline`. |
 | pre-commit passes, CI `yamllint` fails                   | pre-commit must run yamllint with `--strict` too (`args: [--strict]`).      |
+| `promtool check rules` fails, the line number does not match | The script checks only the extracted `spec` of the `PrometheusRule`, so line numbers are off. Search for the rule name in the message instead. |
+| A hook passes on one laptop and fails on another          | `language: script` hooks use local tools – install `yq`, `jq` and `prometheus` (for `promtool`), see the [README](../README.md) (*Local setup*). |
 | `missing starting space in comment`                      | Write `# comment`, not `#comment`.                                          |
 | A branch with an odd name appears (e.g. `delete`)        | `git branch <name>` **creates** a branch. Delete with `git branch -D <name>`. |

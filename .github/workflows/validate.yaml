@@ -12,6 +12,10 @@ env:
   # renovate: datasource=github-releases depName=yannh/kubeconform
   KUBECONFORM_VERSION: 0.8.0
 
+  # keep in line with the Prometheus version of kube-prometheus-stack
+  # renovate: datasource=github-releases depName=prometheus/prometheus
+  PROMETHEUS_VERSION: 3.16.0
+
 jobs:
   yamllint:
     runs-on: ubuntu-latest
@@ -39,3 +43,26 @@ jobs:
           helm version
       - name: Validate manifests
         run: ./scripts/validate.sh
+
+  prometheus-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install promtool
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -sSL "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz" \
+            | tar -xzf - -C "$HOME/bin" --strip-components=1 "prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Check alert rules
+        run: |
+          promtool --version
+          git ls-files -z '*.yaml' '*.yml' \
+            | xargs -0 -r ./scripts/check-prometheus-rules.sh
+
+  dashboards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check Grafana dashboards
+        run: ./scripts/check-dashboards.sh
