@@ -14,7 +14,7 @@ env:
 
   # keep in line with the Prometheus version of kube-prometheus-stack
   # renovate: datasource=github-releases depName=prometheus/prometheus
-  PROMETHEUS_VERSION: 3.16.0
+  PROMETHEUS_VERSION: 3.17.0
 
 jobs:
   yamllint:
