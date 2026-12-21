@@ -6,7 +6,7 @@ resources:
 helmCharts:
   - name: podinfo
     repo: https://stefanprodan.github.io/podinfo
-    version: 7.0.0
+    version: 7.1.0
     releaseName: podinfo
     namespace: podinfo
     valuesFile: values.yaml
