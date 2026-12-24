@@ -76,6 +76,11 @@ server:
   metrics:
     enabled: true
 repoServer:
+  env:
+    - name: ARGOCD_REPO_SERVER_PARALLELISM_LIMIT
+      value: "1"
+    - name: ARGOCD_EXEC_TIMEOUT
+      value: "3m"
   metrics:
     enabled: true
 applicationSet:
