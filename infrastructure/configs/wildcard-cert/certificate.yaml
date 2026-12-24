@@ -7,6 +7,6 @@ spec:
   secretName: wildcard-lab-tls
   issuerRef:
     kind: ClusterIssuer
-    name: letsencrypt-staging # can be switched to letsencrypt-prod, once cluster is running properly
+    name: letsencrypt-prod
   dnsNames:
     - "*.lab.caesarlabs.org"
