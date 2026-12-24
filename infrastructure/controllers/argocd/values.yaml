@@ -4,6 +4,11 @@ configs:
   params:
     # TLS is terminated by Traefik
     server.insecure: true
+    # kustomize --enable-helm pulls charts into the shared checkout;
+    # parallel builds race on the untar and fail with "already exists"
+    reposerver.parallelism.limit: 1
+    # builds are serialized; queued builds need more than the 60s default
+    controller.repo.server.timeout.seconds: 300
   cm:
     # Components render their Helm charts via Kustomize helmCharts
     kustomize.buildOptions: --enable-helm
@@ -77,8 +82,6 @@ server:
     enabled: true
 repoServer:
   env:
-    - name: ARGOCD_REPO_SERVER_PARALLELISM_LIMIT
-      value: "1"
     - name: ARGOCD_EXEC_TIMEOUT
       value: "3m"
   metrics:
