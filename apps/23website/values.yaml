@@ -1,0 +1,11 @@
+instance: private            # nur für Bekannte, per VPN; kein Impressum nötig
+host: mental.lab.caesarlabs.org  # Standard, nur bei anderem Namen setzen
+existingSecret: site-app     # das Secret aus Schritt 1
+sync:
+  timeZone: Europe/Berlin    # sonst laufen die CronJob-Zeiten in UTC
+networkPolicy:
+  kubeAPIServer:
+    # IP(s) des k3s-API-Servers, damit Postgres nur dorthin darf. Ausgeben mit:
+    # kubectl -n default get endpointslices -l kubernetes.io/service-name=kubernetes \
+    #   -o jsonpath='{.items[0].endpoints[*].addresses[0]}'
+    cidrs: ["192.168.2.194/32"]   # Platzhalter: durch die eigene(n) IP(s) ersetzen
