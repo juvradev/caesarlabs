@@ -10,3 +10,11 @@ helmCharts:
     namespace: 23web
     valuesFile: values.yaml
     skipTests: true
+# The chart does not set metadata.namespace on its objects
+patches:
+  - target:
+      labelSelector: app.kubernetes.io/instance=website
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: 23web
