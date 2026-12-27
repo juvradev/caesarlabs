@@ -1,0 +1,17 @@
+# Temporary: smoke test for the public entry point
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: podinfo-public
+  namespace: podinfo
+spec:
+  entryPoints:
+    - public
+  routes:
+    # Only "/": podinfo also has endpoints like /env and /panic
+    - match: Host(`podinfo.caesarlabs.org`) && Path(`/`)
+      kind: Rule
+      services:
+        - name: podinfo
+          port: 9898
+  tls: {}
