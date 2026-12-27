@@ -2,7 +2,8 @@
 
 All HTTPS traffic in the cluster uses certificates from **Let's Encrypt**, issued and renewed
 automatically by **cert-manager**. A single **wildcard certificate** for `*.lab.caesarlabs.org`
-is used by Traefik as the default certificate for every service.
+is used by Traefik as the default certificate for every service. Public Apps use a second one for
+`*.caesarlabs.org` ([public-access.md](public-access.md)).
 
 ---
 
@@ -105,7 +106,7 @@ spec:
 
 ### A dedicated certificate (exception)
 
-Only needed for names outside `*.lab.caesarlabs.org`: create a separate `Certificate`
+Only needed for names outside `*.lab.caesarlabs.org` and `*.caesarlabs.org`: create a separate `Certificate`
 in the app's namespace and reference its secret via `secretName`.
 
 ---
@@ -118,10 +119,12 @@ in the app's namespace and reference its secret via `secretName`.
 | `infrastructure/configs/cluster-issuers/letsencrypt-staging.yaml` | Staging ClusterIssuer |
 | `infrastructure/configs/cluster-issuers/letsencrypt-prod.yaml` | Prod ClusterIssuer |
 | `infrastructure/configs/cluster-issuers/cloudflare-api-token.sealed.yaml` | Cloudflare API token (Sealed Secret) |
-| `infrastructure/configs/wildcard-cert/certificate.yaml` | Wildcard `Certificate` |
-| `infrastructure/configs/wildcard-cert/tlsstore.yaml` | Traefik default `TLSStore` |
+| `infrastructure/configs/wildcard-cert/certificate.yaml` | Wildcard `Certificate` for `*.lab.caesarlabs.org` |
+| `infrastructure/configs/wildcard-cert/certificate-public.yaml` | Wildcard `Certificate` for `*.caesarlabs.org` (public Apps) |
+| `infrastructure/configs/wildcard-cert/tlsstore.yaml` | Traefik `TLSStore`: default certificate, plus the public one picked by hostname |
 
-The secret `wildcard-lab-tls` is **created by cert-manager** and is not stored in Git.
+The secrets `wildcard-lab-tls` and `wildcard-public-tls` are **created by cert-manager** and are not
+stored in Git.
 
 ---
 
