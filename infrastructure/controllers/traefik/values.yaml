@@ -23,6 +23,21 @@ ports:
     http:
       middlewares:
         - traefik-security-headers@kubernetescrd
+    # Routes without an explicit entry point stay internal
+    asDefault: true
+  # Internet-facing: the router forwards WAN 443 to this port.
+  # Only routes that list "public" are reachable from outside.
+  public:
+    port: 8444
+    exposedPort: 8444
+    protocol: TCP
+    expose:
+      default: true
+    http:
+      tls:
+        enabled: true
+      middlewares:
+        - traefik-security-headers@kubernetescrd
 accessLog:
   enabled: true
   format: json
