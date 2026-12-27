@@ -74,6 +74,8 @@ Then list the folder in `apps/kustomization.yaml`. No new Argo CD Application is
 - **IngressRoute** on entry point `websecure` with `tls: {}` – the wildcard certificate and the
   security headers apply automatically ([certificates.md](certificates.md#traefik-ingressroute)).
   The service name must match the **rendered** Service (`kustomize build --enable-helm`).
+- **Public or internal?** Apps are internal by default. To publish one, follow
+  [public-access.md](public-access.md#checklist-publish-a-service).
 - **ServiceMonitor** if the App exposes metrics – most charts ship one behind a value.
 - **Secrets** as Sealed Secrets next to the App ([secrets.md](secrets.md)).
 - **Persistent data:** a PVC on `local-path` lives on the node's disk only. There is no backup
