@@ -11,6 +11,9 @@ providers:
   kubernetesCRD:
     enabled: true
     allowCrossNamespace: true
+service:
+  spec:
+    externalTrafficPolicy: Local
 ports:
   web:
     http:
@@ -38,6 +41,7 @@ ports:
         enabled: true
       middlewares:
         - traefik-security-headers@kubernetescrd
+        - traefik-rate-limit@kubernetescrd
 accessLog:
   enabled: true
   format: json
