@@ -6,3 +6,5 @@ metadata:
 spec:
   defaultCertificate:
     secretName: wildcard-lab-tls
+  certificates:
+    - secretName: wildcard-public-tls
