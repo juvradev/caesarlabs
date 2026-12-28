@@ -8,7 +8,7 @@
   applied by hand) and `<cluster>/layers/` (one Application per layer, ordered by sync waves)
 - `docs/` – documentation, ADRs in `docs/adr/`
 - `infrastructure/` – cluster foundation: `controllers` (e.g. Argo CD, Traefik, cert-manager,
-  Sealed Secrets) and `configs` (e.g. ClusterIssuers, IngressRoutes)
+  Sealed Secrets, CloudNativePG) and `configs` (e.g. ClusterIssuers, IngressRoutes)
 - `monitoring/` – observability stack: `controllers` (Prometheus, Grafana, Alertmanager, Loki,
   Alloy, FRITZ!Box exporter) and `configs` (dashboards and alerts)
 - `scripts/` – helper scripts used locally and in CI (manifest validation, plain Secret check)
@@ -42,7 +42,9 @@ still shows `Healthy`.
 
 CRDs that other layers depend on live in `infra-controllers`, e.g.
 `prometheus-operator-crds`, so every Component can ship its own `ServiceMonitor`
-([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)).
+([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)). The same goes for `cloudnative-pg`: it must
+run before the `apps` layer, because Apps bring their own PostgreSQL database as a `Cluster`
+resource (`postgresql.cnpg.io`).
 
 **Exception – Argo CD:** the bootstrap applies `infrastructure/controllers/argocd` by hand before
 any other CRD exists. Resources that extend Argo CD and need a CRD (Sealed Secrets,

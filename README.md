@@ -19,6 +19,7 @@ with this repository as the **single source of truth**: if it is not in Git, it 
 | Ingress            | [Traefik](https://traefik.io)                             |
 | Certificates       | [cert-manager](https://cert-manager.io) + Let's Encrypt (DNS-01 via Cloudflare) |
 | Secrets            | [Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets) |
+| Databases          | [CloudNativePG](https://cloudnative-pg.io) (PostgreSQL) |
 | Metrics & alerting | Prometheus, Alertmanager, Grafana (kube-prometheus-stack) |
 | Logging            | Loki + Grafana Alloy                                      |
 | Home network       | [fritzbox_exporter](https://github.com/juvradev/fritzbox_exporter) (self-written) |
@@ -54,7 +55,7 @@ flowchart LR
 ```
 ├── .github/          # CI workflows & Renovate config
 ├── clusters/         # Argo CD entry point per cluster (root + layer Applications)
-├── infrastructure/   # Argo CD, Traefik, cert-manager, Sealed Secrets, ClusterIssuers
+├── infrastructure/   # Argo CD, Traefik, cert-manager, Sealed Secrets, CloudNativePG, ClusterIssuers
 ├── monitoring/       # Prometheus, Grafana, Loki, Alloy, FRITZ!Box exporter, dashboards, alerts
 ├── apps/             # Applications (one namespace per app)
 ├── charts/           # Custom Helm charts
@@ -125,6 +126,7 @@ More details: [`docs/secrets.md`](docs/secrets.md)
 - [x] Traefik & cert-manager
 - [x] Argo CD & Sealed Secrets (replacing Flux & SOPS)
 - [x] kube-prometheus-stack
+- [x] CloudNativePG for PostgreSQL databases
 - [x] Loki & Alloy
 - [x] Argo CD & Alertmanager notifications
 - [x] Grafana dashboards for Argo CD, Traefik & cert-manager
