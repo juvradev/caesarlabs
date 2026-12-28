@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+helmCharts:
+  - name: cloudnative-pg
+    repo: https://cloudnative-pg.github.io/charts
+    version: 0.30.0
+    releaseName: cloudnative-pg
+    # The website's NetworkPolicy expects the operator in this namespace
+    namespace: cnpg-system
+    valuesFile: values.yaml
