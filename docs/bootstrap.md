@@ -87,7 +87,7 @@ From here on Argo CD works on its own:
 
 1. `root` creates the layer Applications from `clusters/caesarlabs/layers/`.
 2. `infra-controllers` (wave 0) installs Argo CD (taking over step 3), cert-manager,
-   Sealed Secrets, Traefik and the Prometheus Operator CRDs.
+   CloudNativePG, Sealed Secrets, Traefik and the Prometheus Operator CRDs.
 3. Once it is healthy, `infra-configs` (wave 1) applies ClusterIssuers, the wildcard
    certificate, middlewares, IngressRoutes, the Argo CD notifications secret and the Argo CD
    `ServiceMonitor`. The Sealed
@@ -164,6 +164,7 @@ in [certificates.md](certificates.md#go-live-procedure-december).
 | Grafana Explore shows no Loki logs | Check `kubectl -n monitoring logs ds/alloy` for push errors and that `loki-0` is `Ready`. More in [logging.md](logging.md#troubleshooting). |
 | Step 3 fails with `no matches for kind "ServiceMonitor"` (or `SealedSecret`) | A resource that needs a CRD was added to `infrastructure/controllers/argocd`, e.g. `serviceMonitor.enabled: true`. Move it to `infrastructure/configs/argocd-*` ([dashboards.md](dashboards.md#argo-cd)). |
 | `infra-controllers` fails with `no matches for kind "ServiceMonitor"` | `prometheus-operator-crds` is missing from `infrastructure/controllers/kustomization.yaml` ([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)). |
+| `apps` fails with `no matches for kind "Cluster"` | CloudNativePG is not installed: `cloudnative-pg` is missing from `infrastructure/controllers/kustomization.yaml`. |
 | No Telegram message on a failed sync or a firing alert | See [notifications.md](notifications.md#troubleshooting). |
 | Component shows no Helm resources | `kustomize.buildOptions: --enable-helm` is missing in the Argo CD config. |
 | Two Traefik instances / port conflict | k3s was installed without `--disable traefik`. Reinstall k3s with the flag. |
