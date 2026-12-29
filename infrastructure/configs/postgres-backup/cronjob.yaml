@@ -19,7 +19,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: backup
-              image: docker.io/alpine/kubectl:1.37.4
+              image: docker.io/alpine/kubectl:1.38.0
               command: ["sh", "/scripts/backup.sh"]
               env:
                 - name: HOME # kubectl writes its cache here
