@@ -9,7 +9,7 @@ How changes get from my laptop into the cluster.
 - **`main` is the truth.** It always reflects the desired state of the cluster. Argo CD only reads `main`.
 - **No manual changes in the cluster.** No `kubectl apply`, `kubectl edit` or `helm install` by hand –
   Argo CD reverts them anyway (`selfHeal`). `kubectl` / `k9s --readonly` / the Argo CD UI are for
-  **reading and debugging** only. The one exception is the bootstrap, see [bootstrap.md](bootstrap.md).
+  **reading and debugging** only. The one exception is the installation, see [install.md](install.md).
 - **Environments are folders, not branches.** Each cluster has its own folder in `clusters/`.
   There are no `develop` / `staging` branches.
 - **Every change goes through a pull request** and must pass all CI checks before merging.

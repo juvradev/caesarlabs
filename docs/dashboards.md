@@ -198,8 +198,7 @@ curl -sfL https://grafana.com/api/dashboards/20842/revisions/3/download \
   `DS_PROMETHEUS` (Traefik). A `${DS_PROMETHEUS}` **without** such a variable is an import
   placeholder: replace it with the uid `prometheus`. Check with
   `jq '.templating.list[] | select(.type == "datasource") | .name' <file>`.
-- **Size:** ConfigMaps hold up to 1 MiB, and Argo CD's client-side apply stores the whole
-  object in an annotation (about 256 KB). The largest file, `argocd.json`, has about 110 KB.
+- **Size:** a ConfigMap holds up to 1 MiB. The largest file, `argocd.json`, has about 110 KB.
 
 **Why these sources:**
 
@@ -244,9 +243,9 @@ Argo CD exposes Prometheus metrics from four components. The chart only creates 
 | `argocd-server-metrics`                    | API / UI requests          | 8083 |
 | `argocd-repo-server-metrics`               | Git and manifest rendering | 8084 |
 
-- **Why not `serviceMonitor.enabled` in the chart:** the bootstrap applies
+- **Why not `serviceMonitor.enabled` in the chart:** the installation applies
   `infrastructure/controllers/argocd` by hand before the `ServiceMonitor` CRD exists
-  ([bootstrap.md](bootstrap.md#3-install-argo-cd)) – `kubectl apply` would fail with
+  ([install.md](install.md#8-install-argo-cd)) – `kubectl apply` would fail with
   `no matches for kind "ServiceMonitor"`. Same exception as for its Sealed Secrets: everything
   that extends Argo CD and needs a CRD lives in `infrastructure/configs/argocd-*` (wave 1).
 - **One `ServiceMonitor` for all four:** Prometheus creates one job per Service, named after the

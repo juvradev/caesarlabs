@@ -15,8 +15,8 @@ CronJob postgres-backup, 3:00  →  pg_dump in every database Pod  →  /srv/cae
 | Other volumes (PVCs)         | None. An App that stores files outside its database needs its own solution |
 
 ⚠️ **The backups are on the same disk as the databases.** They help against a mistake, a broken
-update or a deleted database, not against a broken disk. Before a reinstall,
-[copy them away](#copy-the-backups-to-the-laptop).
+update or a deleted database, not against a broken disk. A reinstall
+deletes them, so [copy them away](install.md#1-save-the-old-server) first.
 
 ---
 
@@ -165,47 +165,8 @@ k -n $NS exec $POD -c postgres -- dropdb restored
 
 ## Reinstall or move the server
 
-### Copy the backups to the laptop
-
-Do this **before** the reinstall. [Run a backup](#run-a-backup-now) first, so that nothing is missing.
-
-1. On the server:
-
-   ```bash
-   sudo tar -C /srv/caesarlabs -cf ~/backups.tar backups
-   sudo chown $USER ~/backups.tar
-   ```
-
-2. On the laptop. The last command lists the dumps, compare them with the server:
-
-   ```bash
-   scp caesarlabs:backups.tar .
-   ssh caesarlabs rm backups.tar
-   tar -tvf backups.tar
-   ```
-
-### Bring them back
-
-Once the new cluster runs and the databases exist ([server.md](server.md#3-follow-up)):
-
-1. On the laptop:
-
-   ```bash
-   scp backups.tar caesarlabs:
-   ```
-
-2. On the server:
-
-   ```bash
-   sudo tar -C /srv/caesarlabs -xpf ~/backups.tar
-   sudo restorecon -R /srv/caesarlabs/backups
-   rm ~/backups.tar
-   ```
-
-3. [Restore](#restore-a-database) every database.
-
-Do not wait with step 3: the dumps keep their old date and are deleted after 30 days as usual. Keep
-the copy on the laptop until every App is checked, then delete it.
+A reinstall deletes the databases and their backups. [install.md](install.md) copies the dumps away
+in step 1 and restores them in step 10.
 
 ---
 

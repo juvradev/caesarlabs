@@ -3,11 +3,9 @@
 - `.github/` – GitHub Actions workflows with checks and Renovate configuration
 - `apps/` – applications, one directory per app with its own namespace: `public/` for Apps meant for
   the internet, `internal/` for the home network only ([apps.md](apps.md))
-- `charts/` – custom Helm charts, self-written only (charts pulled by Kustomize land in
-  `<component>/charts/` and are gitignored)
 - `clusters/` – Argo CD entry point per cluster: `<cluster>/root.yaml` (Root Application,
   applied by hand) and `<cluster>/layers/` (one file per layer, ordered by sync waves)
-- `docs/` – documentation, ADRs in `docs/adr/`
+- `docs/` – documentation ([overview](README.md)), ADRs in `docs/adr/`
 - `infrastructure/` – cluster foundation: `controllers` (e.g. Argo CD, Traefik, cert-manager,
   Sealed Secrets, CloudNativePG) and `configs` (e.g. ClusterIssuers, IngressRoutes, the nightly
   [database backup](backup.md))
@@ -28,7 +26,8 @@
 ## Layers and components
 
 Every Component is one folder with a `kustomization.yaml`. Helm-based Components declare
-their chart under `helmCharts:` and keep their values in `values.yaml` next to it.
+their chart under `helmCharts:` and keep their values in `values.yaml` next to it. Kustomize
+downloads the charts to `<component>/charts/`, which is gitignored.
 
 | Layer (Application) | Sync wave | Path                         |
 |---------------------|-----------|------------------------------|
@@ -54,7 +53,7 @@ CRDs that other layers depend on live in `infra-controllers`, e.g.
 run before the `apps` layer, because Apps bring their own PostgreSQL database as a `Cluster`
 resource (`postgresql.cnpg.io`).
 
-**Exception – Argo CD:** the bootstrap applies `infrastructure/controllers/argocd` by hand before
+**Exception – Argo CD:** the installation applies `infrastructure/controllers/argocd` by hand before
 any other CRD exists. Resources that extend Argo CD and need a CRD (Sealed Secrets,
 `ServiceMonitor`) live in `infrastructure/configs/argocd-*` instead
-([bootstrap.md](bootstrap.md#3-install-argo-cd)).
+([install.md](install.md#8-install-argo-cd)).
