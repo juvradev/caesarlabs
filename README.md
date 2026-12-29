@@ -57,13 +57,13 @@ flowchart LR
 ├── clusters/         # Argo CD entry point per cluster (root + layer Applications)
 ├── infrastructure/   # Argo CD, Traefik, cert-manager, Sealed Secrets, CloudNativePG, ClusterIssuers
 ├── monitoring/       # Prometheus, Grafana, Loki, Alloy, FRITZ!Box exporter, dashboards, alerts
-├── apps/             # Applications (one namespace per app)
+├── apps/             # Applications: public/ and internal/ (one namespace per app)
 ├── charts/           # Custom Helm charts
 ├── docs/             # Bootstrap guide, apps, secrets, certificates, public access, logging, dashboards, notifications, exporters, ADRs
 └── scripts/          # Helper scripts for local use and CI
 ```
 
-Each layer is one Argo CD Application. Sync waves enforce the order
+Each layer is one Argo CD Application, except `apps`, where every App has its own. Sync waves enforce the order
 **infra-controllers → infra-configs → monitoring → apps**: a layer only starts once the
 previous one is healthy.
 
@@ -106,7 +106,7 @@ only the Sealed Secrets controller in the cluster can decrypt them.
 kubectl create secret generic <name> -n <namespace> --from-literal=<key>=<value> \
   --dry-run=client -o yaml \
   | kubeseal --cert infrastructure/controllers/sealed-secrets/sealing-key.crt --format yaml \
-  > apps/<app>/<name>.sealed.yaml
+  > apps/<public|internal>/<app>/<name>.sealed.yaml
 ```
 
 - Sealed files **must** end with `.sealed.yaml`.

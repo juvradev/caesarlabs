@@ -96,7 +96,7 @@ From here on Argo CD works on its own:
    Alertmanager, Grafana), Loki, Alloy, the FRITZ!Box exporter, the Grafana IngressRoute,
    the dashboards and the alert rules. Alertmanager sends Prometheus alerts to Telegram from this point on. Alloy
    may log push errors for a minute until Loki is ready – it retries on its own.
-5. Once that is healthy, `apps` (wave 3) deploys the Apps in `apps/`. podinfo is the smoke
+5. Once that is healthy, `apps` (wave 3) creates one Application per App in `apps/`. podinfo is the smoke
    test for all layers – check it as described in [apps.md](apps.md#podinfo).
 
 Follow the progress:
@@ -164,7 +164,7 @@ in [certificates.md](certificates.md#go-live-procedure-december).
 | Grafana Explore shows no Loki logs | Check `kubectl -n monitoring logs ds/alloy` for push errors and that `loki-0` is `Ready`. More in [logging.md](logging.md#troubleshooting). |
 | Step 3 fails with `no matches for kind "ServiceMonitor"` (or `SealedSecret`) | A resource that needs a CRD was added to `infrastructure/controllers/argocd`, e.g. `serviceMonitor.enabled: true`. Move it to `infrastructure/configs/argocd-*` ([dashboards.md](dashboards.md#argo-cd)). |
 | `infra-controllers` fails with `no matches for kind "ServiceMonitor"` | `prometheus-operator-crds` is missing from `infrastructure/controllers/kustomization.yaml` ([ADR 0003](adr/0003-prometheus-crds-in-infra-controllers.md)). |
-| `apps` fails with `no matches for kind "Cluster"` | CloudNativePG is not installed: `cloudnative-pg` is missing from `infrastructure/controllers/kustomization.yaml`. |
+| An App with a database fails with `no matches for kind "Cluster"` | CloudNativePG is not installed: `cloudnative-pg` is missing from `infrastructure/controllers/kustomization.yaml`. |
 | No Telegram message on a failed sync or a firing alert | See [notifications.md](notifications.md#troubleshooting). |
 | Component shows no Helm resources | `kustomize.buildOptions: --enable-helm` is missing in the Argo CD config. |
 | Two Traefik instances / port conflict | k3s was installed without `--disable traefik`. Reinstall k3s with the flag. |

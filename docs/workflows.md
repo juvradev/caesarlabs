@@ -141,7 +141,7 @@ git config --global fetch.prune true
 
 ### 8. Argo CD applies the change
 
-Argo CD polls `main` (every ~3 minutes) and syncs the layer Applications in wave order. Status:
+Argo CD polls `main` (every ~3 minutes) and syncs the layers in wave order, then each App on its own. Status:
 the UI at `https://argocd.lab.caesarlabs.org`, or on the command line:
 
 ```bash
