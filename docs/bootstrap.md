@@ -1,10 +1,11 @@
 # Bootstrap
 
-How a fresh k3s server becomes the cluster described in this repository. This is the **only**
-time anything is applied by hand – afterwards Argo CD takes over, including itself.
+How a fresh server becomes the cluster described in this repository. This is the **only** time
+anything is applied to the cluster by hand – afterwards Argo CD takes over, including itself. The
+server below the cluster always stays manual ([server.md](server.md)).
 
 ```
-k3s (without Traefik) → sealing key → Argo CD → root.yaml → Argo CD syncs all layers
+server and k3s (setup.sh) → sealing key → Argo CD → root.yaml → Argo CD syncs all layers
 ```
 
 The order matters: the sealing key must exist before the Sealed Secrets controller starts,
@@ -21,23 +22,16 @@ and Argo CD must run before the Root Application can be applied.
 
 ---
 
-## 1. Install k3s
+## 1. Set up the server
 
-On the server:
-
-```bash
-curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable traefik" sh -
-```
-
-`--disable traefik`: k3s ships its own Traefik. This repository installs Traefik through Argo CD
-with its own values, so the built-in one would conflict.
-
-Copy `/etc/rancher/k3s/k3s.yaml` from the server to `~/.kube/config` on the laptop and replace
-`127.0.0.1` with the server's address. Check:
+Follow [server.md](server.md) from step 1 up to the kubeconfig in step 3. It covers the router, Rocky
+Linux, SSH, the firewall and k3s. Then check from the laptop:
 
 ```bash
 kubectl get nodes
 ```
+
+The node must be `Ready` before you continue.
 
 ---
 
@@ -49,6 +43,17 @@ kubectl -n kube-system create secret tls sealing-key \
   --key="$HOME/.config/caesarlabs/sealing-key.key"
 kubectl -n kube-system label secret sealing-key \
   sealedsecrets.bitnami.com/sealed-secrets-key=active
+```
+
+Run this on the laptop. The key pair has two halves: the public one (`sealing-key.crt`) is in Git and
+encrypts, the private one (`sealing-key.key`) decrypts and exists only on the laptop, in the password
+manager and in the cluster. If the file is missing on the laptop, restore it from the password
+manager first.
+
+Check that the Secret is there, with the label:
+
+```bash
+kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-key
 ```
 
 **Why now:** on its first start the controller looks for Secrets with this label. If it finds
@@ -167,5 +172,5 @@ in [certificates.md](certificates.md#go-live-procedure-december).
 | An App with a database fails with `no matches for kind "Cluster"` | CloudNativePG is not installed: `cloudnative-pg` is missing from `infrastructure/controllers/kustomization.yaml`. |
 | No Telegram message on a failed sync or a firing alert | See [notifications.md](notifications.md#troubleshooting). |
 | Component shows no Helm resources | `kustomize.buildOptions: --enable-helm` is missing in the Argo CD config. |
-| Two Traefik instances / port conflict | k3s was installed without `--disable traefik`. Reinstall k3s with the flag. |
+| Two Traefik instances / port conflict | `disable: traefik` is missing in `/etc/rancher/k3s/config.yaml`. Run `server/setup.sh` again ([server.md](server.md#2-run-the-script)). |
 | UI redirects in a loop | `server.insecure: true` is missing – Argo CD redirects to HTTPS behind Traefik. |

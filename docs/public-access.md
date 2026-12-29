@@ -38,7 +38,8 @@ the hostname and sends it to the public IP.
 | SSH (`22`)                                 | **Never** | Full control over the server                                    |
 | Apps with private data and no login        | **Never** | Anyone could read the data                                      |
 
-Need one of the "never" services on the road? Use a VPN into the home network, not a public route.
+Need one of the "never" services on the road? Use the VPN into the home network, not a public
+route.
 
 **When in doubt, it stays internal.** Ask: *would it be fine if a stranger opened every page of it?*
 
@@ -52,7 +53,7 @@ Need one of the "never" services on the road? Use a VPN into the home network, n
 | Traefik       | Internal routes list only `websecure`, so the `public` entry point does not know them        | `entryPoints` in each `IngressRoute`                 |
 | Traefik       | `asDefault: true` on `websecure`: a route **without** an entry point stays internal          | `infrastructure/controllers/traefik/values.yaml`     |
 | CI            | `public-routes` fails if a route outside `apps/public/` uses the `public` entry point       | `scripts/check-public-routes.sh`                     |
-| Host firewall | SSH and the Kubernetes API accept only the home network                                      | `firewalld` on the server (not in Git)               |
+| Host firewall | SSH and the Kubernetes API accept only the home network and the VPN                          | `ADMIN_NETS` in `server/setup.sh` ([server.md](server.md)) |
 
 - ⚠️ **Never forward to port `443` of the server.** That would publish Argo CD, Grafana and
   everything else at once.

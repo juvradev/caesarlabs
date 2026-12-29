@@ -111,7 +111,8 @@ after the merge. The folder name must be unique across `public` and `internal`.
 - **Database:** one PostgreSQL database per App, as a `Cluster` resource of CloudNativePG. Add the
   annotation `argocd.argoproj.io/sync-options: Prune=false,Delete=false` to the `Cluster` **and**
   to the namespace, as in `apps/public/mental/`.
-- **Persistent data:** a PVC on `local-path` lives on the node's disk only. There is no backup
+- **Persistent data:** a PVC on `local-path` lives on the node's disk only, in
+  `/srv/caesarlabs/volumes` ([server.md](server.md#k3s-configuration)). There is no backup
   yet (see the README roadmap).
 
 Before opening the PR:

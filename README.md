@@ -58,8 +58,9 @@ flowchart LR
 ├── infrastructure/   # Argo CD, Traefik, cert-manager, Sealed Secrets, CloudNativePG, ClusterIssuers
 ├── monitoring/       # Prometheus, Grafana, Loki, Alloy, FRITZ!Box exporter, dashboards, alerts
 ├── apps/             # Applications: public/ and internal/ (one namespace per app)
+├── server/           # Setup script & config of the server: k3s, SSH, firewall, updates (applied by hand)
 ├── charts/           # Custom Helm charts
-├── docs/             # Bootstrap guide, apps, secrets, certificates, public access, logging, dashboards, notifications, exporters, ADRs
+├── docs/             # Server & bootstrap guide, apps, secrets, certificates, public access, logging, dashboards, notifications, exporters, ADRs
 └── scripts/          # Helper scripts for local use and CI
 ```
 

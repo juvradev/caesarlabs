@@ -12,6 +12,8 @@
   Sealed Secrets, CloudNativePG) and `configs` (e.g. ClusterIssuers, IngressRoutes)
 - `monitoring/` – observability stack: `controllers` (Prometheus, Grafana, Alertmanager, Loki,
   Alloy, FRITZ!Box exporter) and `configs` (dashboards and alerts)
+- `server/` – setup script and configuration of the server below the cluster: k3s, SSH, firewall,
+  updates. Applied by hand, not by Argo CD ([server.md](server.md))
 - `scripts/` – helper scripts used locally and in CI (manifest validation, plain Secret check,
   public route check)
 - `.gitignore` – files that are never tracked
