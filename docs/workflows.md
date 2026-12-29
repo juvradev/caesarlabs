@@ -153,6 +153,9 @@ argocd app sync infra-controllers           # sync now instead of waiting
 
 The `argocd` CLI needs a login first: `argocd login argocd.lab.caesarlabs.org --grpc-web`.
 
+**Exception:** changes in `server/` are not applied by Argo CD. Run the script on the server after the
+merge ([server.md](server.md#change-a-setting)).
+
 ---
 
 ## Rollback
