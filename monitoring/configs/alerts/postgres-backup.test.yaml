@@ -1,0 +1,62 @@
+# promtool unit tests for postgres-backup.yaml, run by scripts/test-prometheus-rules.sh
+rule_files:
+  - postgres-backup.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # time() starts at 0 in tests: the last backup was at 0, 26h = 1560m, for: 5m
+  - name: last backup too old
+    interval: 1m
+    input_series:
+      - series: 'kube_cronjob_status_last_successful_time{namespace="cnpg-system", cronjob="postgres-backup"}'
+        values: "0x1600"
+      - series: 'kube_cronjob_created{namespace="cnpg-system", cronjob="postgres-backup"}'
+        values: "0x1600"
+    alert_rule_test:
+      - eval_time: 1565m
+        alertname: PostgresBackupMissing
+        exp_alerts: []
+      - eval_time: 1566m
+        alertname: PostgresBackupMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: cnpg-system
+              cronjob: postgres-backup
+            exp_annotations:
+              summary: No successful database backup for 1d 2h 6m 0s
+              description: Check `kubectl -n cnpg-system get jobs` and `kubectl -n cnpg-system logs -l batch.kubernetes.io/job-name=<job>`.
+
+  # the CronJob is old, but the backup ran 24 hours after the start
+  - name: backup from last night
+    interval: 1m
+    input_series:
+      - series: 'kube_cronjob_status_last_successful_time{namespace="cnpg-system", cronjob="postgres-backup"}'
+        values: "86400x1600"
+      - series: 'kube_cronjob_created{namespace="cnpg-system", cronjob="postgres-backup"}'
+        values: "0x1600"
+    alert_rule_test:
+      - eval_time: 1600m
+        alertname: PostgresBackupMissing
+        exp_alerts: []
+
+  - name: backup never succeeded
+    interval: 1m
+    input_series:
+      - series: 'kube_cronjob_created{namespace="cnpg-system", cronjob="postgres-backup"}'
+        values: "0x1600"
+    alert_rule_test:
+      - eval_time: 1565m
+        alertname: PostgresBackupMissing
+        exp_alerts: []
+      - eval_time: 1566m
+        alertname: PostgresBackupMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: cnpg-system
+              cronjob: postgres-backup
+            exp_annotations:
+              summary: No successful database backup for 1d 2h 6m 0s
+              description: Check `kubectl -n cnpg-system get jobs` and `kubectl -n cnpg-system logs -l batch.kubernetes.io/job-name=<job>`.

@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: postgres-backup
+  namespace: monitoring
+spec:
+  groups:
+    - name: postgres-backup
+      rules:
+        # The backup runs every 24 hours. If it never succeeded there is no success time
+        # yet, so the age of the CronJob counts instead.
+        - alert: PostgresBackupMissing
+          expr: |
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="cnpg-system", cronjob="postgres-backup"}
+              or
+              kube_cronjob_created{namespace="cnpg-system", cronjob="postgres-backup"}
+            ) > 26 * 3600
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: No successful database backup for {{ $value | humanizeDuration }}
+            description: Check `kubectl -n cnpg-system get jobs` and `kubectl -n cnpg-system logs -l batch.kubernetes.io/job-name=<job>`.
