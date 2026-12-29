@@ -17,7 +17,7 @@ loki:
           prefix: index_
           period: 24h
   limits_config:
-    retention_period: 336h # 14 days
+    retention_period: 168h # 7 days, promised in the privacy policy of mental
   compactor:
     retention_enabled: true # without this, Loki never deletes anything
     delete_request_store: filesystem

@@ -241,4 +241,4 @@ internal address instead of the visitor's, and all visitors would share one limi
 | Works from outside, but not at home           | The router does not support its own public IP from inside (NAT loopback). Test from a hotspot.   |
 | CI check `public-routes` fails                | A route outside `apps/public/` uses the `public` entry point. The log names the folder and the route. Remove `public`, or move the App to `apps/public/`. |
 | Visitors get `429`                            | Rate limit reached. Many files per page? Raise `burst`.                                         |
-| Access log shows `10.42.x.x` as client        | `externalTrafficPolicy: Local` is missing on the Traefik Service.                               |
+| All visitors share one rate limit             | `kubectl -n traefik get svc traefik -o jsonpath='{.spec.externalTrafficPolicy}'` must print `Local`. The access log does not contain client IPs ([logging.md](logging.md#privacy)). |
