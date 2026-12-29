@@ -104,7 +104,8 @@ after the merge. The folder name must be unique across `public` and `internal`.
   security headers apply automatically ([certificates.md](certificates.md#traefik-ingressroute)).
   The service name must match the **rendered** Service (`kustomize build --enable-helm`).
 - **Public or internal?** Pick the folder by what the App is meant for. Its routes stay internal
-  until you publish it with [public-access.md](public-access.md#checklist-publish-a-service).
+  until you publish it with [public-access.md](public-access.md#checklist-publish-a-service). CI
+  rejects public routes in `apps/internal/`.
 - **ServiceMonitor** if the App exposes metrics – most charts ship one behind a value.
 - **Secrets** as Sealed Secrets next to the App ([secrets.md](secrets.md)).
 - **Database:** one PostgreSQL database per App, as a `Cluster` resource of CloudNativePG. Add the
