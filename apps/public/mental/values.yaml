@@ -1,0 +1,11 @@
+instance: private # friends only, no legal notice needed
+host: mental.lab.caesarlabs.org
+existingSecret: site-app # site-app.sealed.yaml
+sync:
+  timeZone: Europe/Berlin # CronJobs would run in UTC otherwise
+networkPolicy:
+  kubeAPIServer:
+    # Address of the k3s API server, the only one Postgres may reach. Show it with:
+    # kubectl -n default get endpointslices -l kubernetes.io/service-name=kubernetes \
+    #   -o jsonpath='{.items[0].endpoints[*].addresses[0]}'
+    cidrs: ["192.168.2.194/32"]
