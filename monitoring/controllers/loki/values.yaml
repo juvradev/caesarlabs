@@ -40,7 +40,6 @@ sidecar:
       memory: 96Mi
     limits:
       memory: 256Mi
-
 # Scalable targets default to 3 replicas, the chart refuses to render
 # when both monolithic and scalable targets have replicas
 backend:

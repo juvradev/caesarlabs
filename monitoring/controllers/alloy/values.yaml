@@ -57,6 +57,5 @@ configReloader:
   resources:
     limits:
       memory: 128Mi
-
 serviceMonitor:
   enabled: true

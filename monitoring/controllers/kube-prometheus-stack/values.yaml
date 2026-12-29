@@ -13,6 +13,20 @@ kubeProxy:
 kubeEtcd:
   enabled: false
 
+kube-state-metrics:
+  resources:
+    requests:
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
 prometheusOperator:
   resources:
     requests:
