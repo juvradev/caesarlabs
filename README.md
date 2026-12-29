@@ -4,8 +4,31 @@
 [![security](https://github.com/juvradev/caesarlabs/actions/workflows/security.yaml/badge.svg)](https://github.com/juvradev/caesarlabs/actions/workflows/security.yaml)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://github.com/juvradev/caesarlabs/issues)
 
-GitOps repository for my homelab. A single-node **k3s** cluster, fully managed by **Argo CD**,
-with this repository as the **single source of truth**: if it is not in Git, it does not exist.
+My homelab as code: a single-node **k3s** cluster for internal services and websites, managed by
+**Argo CD**. This repository is the **single source of truth**. Every change goes through a pull
+request, and the whole cluster can be rebuilt from it.
+
+➡️ **[Install or move the cluster](docs/install.md)** · **[All documentation](docs/README.md)**
+
+---
+
+## 🖥️ What runs here
+
+| Service   | Purpose                                                | Reachable from                 |
+|-----------|--------------------------------------------------------|--------------------------------|
+| `mental`  | Website with its own database                          | Home network, public later     |
+| Grafana   | Metrics from Prometheus, logs from Loki                | Home network                   |
+| Argo CD   | Deploys everything in this repository                  | Home network                   |
+| `podinfo` | Smoke test for the platform                            | Home network                   |
+
+Problems are reported to Telegram ([notifications](docs/notifications.md)).
+
+- **Hardware:** one server with 4 cores and 16 GB of memory, running Rocky Linux.
+- **Internal by default:** a service is only public if its route says so, and CI checks that. On the
+  road, internal services are reached through a VPN ([public access](docs/public-access.md)).
+- **Not in Git, on purpose:** the contents of the databases, which are
+  [backed up every night](docs/backup.md), and the private key for the
+  [secrets](docs/secrets.md). Everything secret in Git is encrypted.
 
 ---
 
@@ -44,7 +67,7 @@ flowchart LR
 ```
 
 1. Every change starts on a short-lived branch (`feat/…`, `fix/…`, `chore/…`).
-2. A pull request triggers the CI checks: `yamllint`, `kustomize build` + `kubeconform`, `promtool` checks and unit tests for the alert rules, a check of the Grafana dashboards, a check for public routes, `gitleaks` and a check that no plain Secret is committed.
+2. A pull request triggers the [CI checks](docs/workflows.md#5-ci-checks): manifests, alert rules, dashboards, public routes and secrets.
 3. After a squash merge into `main`, Argo CD applies the change to the cluster.
 4. Rollbacks are done with `git revert`, never with manual `kubectl` changes.
 
@@ -59,16 +82,13 @@ flowchart LR
 ├── monitoring/       # Prometheus, Grafana, Loki, Alloy, FRITZ!Box exporter, dashboards, alerts
 ├── apps/             # Applications: public/ and internal/ (one namespace per app)
 ├── server/           # Setup script & config of the server: k3s, SSH, firewall, updates (applied by hand)
-├── docs/             # Installation, operation and decisions (start with docs/README.md)
+├── docs/             # Installation, operation and decisions
 └── scripts/          # Helper scripts for local use and CI
 ```
 
 Each layer is one Argo CD Application, except `apps`, where every App has its own. Sync waves enforce the order
 **infra-controllers → infra-configs → monitoring → apps**: a layer only starts once the
 previous one is healthy.
-
-**Install or move the whole cluster:** [`docs/install.md`](docs/install.md). All other topics:
-[`docs/README.md`](docs/README.md).
 
 ---
 
@@ -97,45 +117,10 @@ pre-commit install
 
 ---
 
-## 🔐 Secrets
-
-Secrets are stored in Git as **Sealed Secrets**: encrypted with the public sealing key, and
-only the Sealed Secrets controller in the cluster can decrypt them.
-
-```bash
-# create a sealed secret (the plain value never touches the disk)
-kubectl create secret generic <name> -n <namespace> --from-literal=<key>=<value> \
-  --dry-run=client -o yaml \
-  | kubeseal --cert infrastructure/controllers/sealed-secrets/sealing-key.crt --format yaml \
-  > apps/<public|internal>/<app>/<name>.sealed.yaml
-```
-
-- Sealed files **must** end with `.sealed.yaml`.
-- Plain `kind: Secret` files are rejected by pre-commit and CI.
-- The private sealing key is **never** committed and is backed up outside this repository.
-
-More details: [`docs/secrets.md`](docs/secrets.md)
-
----
-
 ## 🗺️ Roadmap
 
-- [x] Repository setup (yamllint, pre-commit)
-- [x] CI pipelines (validate & security)
-- [x] Branch protection & Renovate
-- [x] Let's Encrypt ClusterIssuers (staging & prod)
-- [x] Traefik & cert-manager
-- [x] Argo CD & Sealed Secrets (replacing Flux & SOPS)
-- [x] kube-prometheus-stack
-- [x] CloudNativePG for PostgreSQL databases
-- [x] Loki & Alloy
-- [x] Argo CD & Alertmanager notifications
-- [x] Grafana dashboards for Argo CD, Traefik & cert-manager
-- [x] Alert rule checks & unit tests, dashboard checks in CI
-- [x] Server setup & Argo CD installation
-- [x] First applications (podinfo, mental)
 - [ ] Reinstall the whole cluster once from the documentation
-- [ ] Own Grafana dashboards: Homelab Overview & Apps
-- [ ] HSTS
-- [x] Nightly database backups
 - [ ] Copy of the backups outside the server
+- [ ] Publish the first website
+- [ ] HSTS
+- [ ] Own Grafana dashboards: Homelab Overview & Apps
