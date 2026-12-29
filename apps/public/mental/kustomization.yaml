@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - site-app.sealed.yaml
+  - site-legal.sealed.yaml
 helmCharts:
   - name: 23-website
     repo: oci://ghcr.io/juvradev/charts
@@ -30,3 +31,20 @@ patches:
         name: not-used
         annotations:
           argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  # Legal notice from the Sealed Secret instead of the chart's ConfigMap
+  - target:
+      kind: Deployment
+      name: mental-frontend
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: mental-frontend
+      spec:
+        template:
+          spec:
+            volumes:
+              - name: legal
+                configMap: null
+                secret:
+                  secretName: site-legal
