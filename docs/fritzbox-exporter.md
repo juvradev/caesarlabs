@@ -4,6 +4,10 @@ The [fritzbox_exporter](https://github.com/juvradev/fritzbox_exporter) is a self
 Prometheus exporter. It reads internet throughput, connection state, WLAN clients and cable
 signal quality (DOCSIS) from the FRITZ!Box via TR-064 and the web UI.
 
+> **Switched off at the moment:** it is commented out in `monitoring/controllers/kustomization.yaml`, so
+> its dashboard is empty and its alerts stay quiet. To turn it on, check the address in
+> `FRITZBOX_URL` and remove the `#`.
+
 | Property  | Value                                                       |
 |-----------|-------------------------------------------------------------|
 | Path      | `monitoring/controllers/fritzbox-exporter` (plain manifests) |

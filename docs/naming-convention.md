@@ -1,15 +1,8 @@
 # Naming conventions
-### Naming conventions for pull-requests
 
-- `feat/` - new component or app
-- `fix/` - fixing a problem
-- `chore/` - cleanup, versioning and maintainance
-- `ci/` - changes for github action workflow
-- `docs/` - documentation only
-- `refactor/` - rebuild  configurations without cluster changes
-- `renovate/` - uses renovate automatically
+Branches and commit messages: [workflows.md](workflows.md#branch-naming).
 
-### Naming conventions for files and namespaces
+## Files and namespaces
 
 - Sealed Secrets end with `.sealed.yaml`, named after the Secret
   (e.g. `cloudflare-api-token.sealed.yaml`).

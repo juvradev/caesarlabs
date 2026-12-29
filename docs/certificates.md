@@ -10,7 +10,7 @@ is used by Traefik as the default certificate for every service. Public Apps use
 ## Overview
 
 ```
-ClusterIssuer (letsencrypt-staging / letsencrypt-prod)
+ClusterIssuer (letsencrypt-prod)
         │ used by
         ▼
 Certificate "wildcard-lab"  ──creates──►  Secret "wildcard-lab-tls"  (namespace traefik)
@@ -48,16 +48,19 @@ Certificate "wildcard-lab"  ──creates──►  Secret "wildcard-lab-tls"  (
 
 ---
 
-## Issuers: staging vs. prod
+## Issuers
 
-| | `letsencrypt-staging` | `letsencrypt-prod` |
+Both wildcard certificates use `letsencrypt-prod`.
+
+| | `letsencrypt-prod` | `letsencrypt-staging` |
 |---|---|---|
-| Rate limits | Very generous | Strict (failed attempts count) |
-| Certificate | **Not trusted** – browser warning, issuer contains "(STAGING)" | Trusted |
-| Use for | Testing the whole chain | After staging works |
+| Certificate | Trusted | **Not trusted**, the browser shows a warning |
+| Limit | The same certificate at most 5 times a week, failed attempts are limited too | Very generous |
+| Use for | Normal operation | Trying things out, e.g. several installs in one week |
 
-**Rule:** Always test with staging first. Repeated failures against prod can lock the domain
-out for a week.
+To use staging, set `issuerRef.name` to `letsencrypt-staging` in both files in
+`infrastructure/configs/wildcard-cert/`, and back to `letsencrypt-prod` afterwards. cert-manager
+issues a new certificate on its own each time.
 
 ---
 
@@ -158,19 +161,13 @@ delete the old token in Cloudflare.
 
 ---
 
-## Go-live procedure (December)
+## HSTS
 
-1. Argo CD syncs `infra-controllers` (cert-manager, Traefik, Sealed Secrets) – sync wave 0.
-2. Once it is healthy, Argo CD syncs `infra-configs` (issuers, wildcard certificate, TLSStore) – sync wave 1.
-3. Check the staging certificate (see *Operations*). Browser shows a warning with
-   "(STAGING)" in the issuer – expected.
-4. PR: change `issuerRef.name` in `certificate.yaml` to `letsencrypt-prod`.
-   cert-manager re-issues the certificate automatically.
-5. Verify the trusted certificate in the browser.
-6. **Only then** add HSTS to the `security-headers` middleware – start with
-   `stsSeconds: 300`, raise to `31536000` after a week. Never set `stsPreload`.
+HSTS is not enabled yet. It tells browsers to open a site only with a valid certificate. To enable it,
+add it to `infrastructure/configs/traefik-middlewares/security-headers.yaml`: start with
+`stsSeconds: 300`, raise it to `31536000` after a week. Never set `stsPreload`.
 
-> ⚠️ HSTS + an untrusted (staging) certificate = browsers block access with no way to proceed.
+> ⚠️ With HSTS, a staging certificate locks you out: the browser offers no way to continue.
 
 ---
 
@@ -229,6 +226,6 @@ managed in Git.
 | Challenge: `secret "cloudflare-api-token" not found` | Secret not in namespace `cert-manager`, or the Sealed Secrets controller could not decrypt it – check `kubectl get sealedsecret -n cert-manager` (see [secrets.md](secrets.md#troubleshooting)). |
 | Challenge: `propagation check failed` | TXT record not visible yet – wait; check with `dig TXT _acme-challenge.lab.caesarlabs.org @1.1.1.1`. |
 | `no matches for kind "ClusterIssuer"` | cert-manager CRDs not installed yet – `infra-configs` (wave 1) must only sync after `infra-controllers` (wave 0) is healthy. Check that the Application health check is in the Argo CD `values.yaml`. |
-| `429 Too Many Requests` / rate limited | Too many prod attempts – switch back to staging and wait (limits reset after up to a week). |
+| `429 Too Many Requests` / rate limited | Too many certificates in one week – use [staging](#issuers) and wait up to a week. |
 | Browser shows "TRAEFIK DEFAULT CERT" | Secret `wildcard-lab-tls` missing or TLSStore not applied – check the certificate status. |
 | Browser warning with "(STAGING)" issuer | Expected while using `letsencrypt-staging`. |

@@ -22,7 +22,7 @@ with this repository as the **single source of truth**: if it is not in Git, it 
 | Databases          | [CloudNativePG](https://cloudnative-pg.io) (PostgreSQL) |
 | Metrics & alerting | Prometheus, Alertmanager, Grafana (kube-prometheus-stack) |
 | Logging            | Loki + Grafana Alloy                                      |
-| Home network       | [fritzbox_exporter](https://github.com/juvradev/fritzbox_exporter) (self-written) |
+| Home network       | [fritzbox_exporter](https://github.com/juvradev/fritzbox_exporter) (self-written, switched off at the moment) |
 | CI                 | GitHub Actions                                            |
 | Dependency updates | [Renovate](https://docs.renovatebot.com)                  |
 | Container images   | GitHub Container Registry (GHCR)                          |
@@ -44,7 +44,7 @@ flowchart LR
 ```
 
 1. Every change starts on a short-lived branch (`feat/…`, `fix/…`, `chore/…`).
-2. A pull request triggers the CI checks: `yamllint`, `kustomize build` + `kubeconform`, `promtool` checks and unit tests for the alert rules, a check of the Grafana dashboards, `gitleaks` and a check that no plain Secret is committed.
+2. A pull request triggers the CI checks: `yamllint`, `kustomize build` + `kubeconform`, `promtool` checks and unit tests for the alert rules, a check of the Grafana dashboards, a check for public routes, `gitleaks` and a check that no plain Secret is committed.
 3. After a squash merge into `main`, Argo CD applies the change to the cluster.
 4. Rollbacks are done with `git revert`, never with manual `kubectl` changes.
 
@@ -59,8 +59,7 @@ flowchart LR
 ├── monitoring/       # Prometheus, Grafana, Loki, Alloy, FRITZ!Box exporter, dashboards, alerts
 ├── apps/             # Applications: public/ and internal/ (one namespace per app)
 ├── server/           # Setup script & config of the server: k3s, SSH, firewall, updates (applied by hand)
-├── charts/           # Custom Helm charts
-├── docs/             # Server & bootstrap guide, backup, apps, secrets, certificates, public access, logging, dashboards, notifications, exporters, ADRs
+├── docs/             # Installation, operation and decisions (start with docs/README.md)
 └── scripts/          # Helper scripts for local use and CI
 ```
 
@@ -68,7 +67,8 @@ Each layer is one Argo CD Application, except `apps`, where every App has its ow
 **infra-controllers → infra-configs → monitoring → apps**: a layer only starts once the
 previous one is healthy.
 
-A detailed explanation can be found in [`docs/`](docs/).
+**Install or move the whole cluster:** [`docs/install.md`](docs/install.md). All other topics:
+[`docs/README.md`](docs/README.md).
 
 ---
 
@@ -132,8 +132,10 @@ More details: [`docs/secrets.md`](docs/secrets.md)
 - [x] Argo CD & Alertmanager notifications
 - [x] Grafana dashboards for Argo CD, Traefik & cert-manager
 - [x] Alert rule checks & unit tests, dashboard checks in CI
-- [ ] Server setup & Argo CD bootstrap
-- [ ] First applications (podinfo smoke test done)
-- [ ] Own Grafana dashboards: Homelab Overview & Apps (needs the running cluster)
+- [x] Server setup & Argo CD installation
+- [x] First applications (podinfo, mental)
+- [ ] Reinstall the whole cluster once from the documentation
+- [ ] Own Grafana dashboards: Homelab Overview & Apps
+- [ ] HSTS
 - [x] Nightly database backups
 - [ ] Copy of the backups outside the server
