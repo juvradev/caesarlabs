@@ -80,8 +80,8 @@ after the merge. The folder name must be unique across `public` and `internal`.
 - **Namespace** named after the App ([naming-convention.md](naming-convention.md)).
 - **`skipTests: true`** in `helmCharts` if the chart ships Helm tests. Kustomize does not know
   Helm hooks and renders test Pods as plain manifests.
-- **Resources:** a memory limit on every container. On a single node a memory leak must not
-  take down the whole node. No CPU limit – it only throttles.
+- **Resources:** a memory request and limit on every container, no CPU limit
+  ([Memory limits](#memory-limits)).
 - **Security context**, as far as the image allows:
 
   ```yaml
@@ -127,6 +127,73 @@ Jobs, extra Secrets).
 
 ---
 
+## Memory limits
+
+Every container that keeps running gets a memory request and a memory limit. On a single node, a
+memory leak in one container must not take down everything else.
+
+| Value             | Meaning                                                                             | Rule of thumb                    |
+|-------------------|-------------------------------------------------------------------------------------|----------------------------------|
+| `requests.memory` | Reserved for the container. Kubernetes only starts a Pod if this much is still free | A little above the normal usage  |
+| `limits.memory`   | The most it may use. Above it, the container is killed and restarted (`OOMKilled`)  | About twice the peak, at least `64Mi` |
+
+```yaml
+resources:
+  requests:
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+```
+
+- **No CPU limit.** It slows a container down even if the CPU is idle. Too little CPU only makes
+  things slower, too little memory kills them.
+- **Sidecars and init containers count too.** Many charts have a separate value for them, e.g.
+  `grafana.sidecar.resources`.
+
+### Find the right value
+
+A new App has no history: start with the chart's recommendation or `256Mi`, and check again after a
+few days. `kubectl top` only shows the current moment. Prometheus knows the peak. In Grafana under
+**Explore**, data source Prometheus, view **Table** and type **Instant**:
+
+```
+sort_desc(max by (namespace, container) (max_over_time(container_memory_working_set_bytes{container!="", container!="POD"}[3d])) / 1024 / 1024)
+```
+
+This is the highest usage per container in the last three days, in MiB.
+
+### Find containers without a limit
+
+Of one Component or App, before the merge. `null` means there is no limit:
+
+```bash
+kustomize build --enable-helm <folder> \
+  | yq -N 'select(.kind == "Deployment" or .kind == "StatefulSet" or .kind == "DaemonSet")
+      | .metadata.name + " " + (.spec.template.spec.containers[] | .name + " " + (.resources.limits.memory // "null"))'
+```
+
+In the cluster:
+
+```bash
+kubectl get pods -A -o json | jq -r '.items[] | .metadata as $m | .spec.containers[]
+  | select(.resources.limits.memory == null) | "\($m.namespace)/\($m.name) \(.name)"'
+```
+
+Pods that k3s brings itself in `kube-system`, such as `svclb-traefik` and `local-path-provisioner`, may
+show up here. They are not managed in this repository.
+
+### A container was killed
+
+```bash
+kubectl get pods -A | grep -v Completed          # RESTARTS goes up
+kubectl -n <namespace> describe pod <pod>        # Last State: Terminated, Reason: OOMKilled
+```
+
+Look at its memory over time first. If it grows without end, it is a leak, and a higher limit only
+delays the next kill. If it is a short peak or the App simply grew, raise the limit in `values.yaml`.
+
+---
+
 ## Removing an App
 
 Deleting the folder removes only the Application. Everything it deployed keeps running, so a wrong
@@ -156,4 +223,5 @@ merge does not cost any data. To remove an App for good:
 | URL returns `404`, Traefik logs `service not found` | The IngressRoute points to a Service that does not exist in the App's namespace.       |
 | App is `OutOfSync` or Pods named `*-test-*` appear | Helm test Pods are rendered – add `skipTests: true`.                                     |
 | No Application appears for a new App          | The folder is not directly below `apps/public/` or `apps/internal/`, or the change is not on `main` yet. Check `kubectl -n argocd describe applicationset apps`. |
+| Pod restarts with `OOMKilled`                 | The memory limit is too low, or the App has a leak. See [A container was killed](#a-container-was-killed). |
 | Target missing in Prometheus                  | ServiceMonitor not enabled in `values.yaml`, or its port name does not match the Service.   |

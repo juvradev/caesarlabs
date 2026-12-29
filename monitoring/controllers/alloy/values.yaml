@@ -1,4 +1,9 @@
 alloy:
+  resources:
+    requests:
+      memory: 192Mi
+    limits:
+      memory: 512Mi
   configMap:
     content: |
       // Find all pods on this node
@@ -48,5 +53,9 @@ alloy:
         }
       }
 
+configReloader:
+  resources:
+    limits:
+      memory: 128Mi
 serviceMonitor:
   enabled: true

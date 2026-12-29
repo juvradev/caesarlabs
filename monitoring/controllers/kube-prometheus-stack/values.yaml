@@ -13,7 +13,33 @@ kubeProxy:
 kubeEtcd:
   enabled: false
 
+kube-state-metrics:
+  resources:
+    requests:
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
 prometheusOperator:
+  resources:
+    requests:
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  # Sidecar in the Prometheus and Alertmanager Pods
+  prometheusConfigReloader:
+    resources:
+      requests:
+        memory: 32Mi
+      limits:
+        memory: 128Mi
   admissionWebhooks:
     # cert-manager issues the webhook certificate instead of helm hook jobs
     certManager:
@@ -44,6 +70,18 @@ prometheus:
         memory: 2Gi
 
 grafana:
+  resources:
+    requests:
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+  # Applies to both sidecars: dashboards and datasources
+  sidecar:
+    resources:
+      requests:
+        memory: 96Mi
+      limits:
+        memory: 256Mi
   admin:
     existingSecret: grafana-admin # grafana-admin.sealed.yaml
   testFramework:
@@ -61,6 +99,11 @@ alertmanager:
     # mounted at /etc/alertmanager/secrets/alertmanager-telegram/
     secrets:
       - alertmanager-telegram
+    resources:
+      requests:
+        memory: 64Mi
+      limits:
+        memory: 256Mi
   config:
     route:
       receiver: "null"
