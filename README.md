@@ -60,7 +60,7 @@ flowchart LR
 ├── apps/             # Applications: public/ and internal/ (one namespace per app)
 ├── server/           # Setup script & config of the server: k3s, SSH, firewall, updates (applied by hand)
 ├── charts/           # Custom Helm charts
-├── docs/             # Server & bootstrap guide, apps, secrets, certificates, public access, logging, dashboards, notifications, exporters, ADRs
+├── docs/             # Server & bootstrap guide, backup, apps, secrets, certificates, public access, logging, dashboards, notifications, exporters, ADRs
 └── scripts/          # Helper scripts for local use and CI
 ```
 
@@ -135,4 +135,5 @@ More details: [`docs/secrets.md`](docs/secrets.md)
 - [ ] Server setup & Argo CD bootstrap
 - [ ] First applications (podinfo smoke test done)
 - [ ] Own Grafana dashboards: Homelab Overview & Apps (needs the running cluster)
-- [ ] Backup strategy for persistent volumes
+- [x] Nightly database backups
+- [ ] Copy of the backups outside the server

@@ -9,7 +9,8 @@
   applied by hand) and `<cluster>/layers/` (one file per layer, ordered by sync waves)
 - `docs/` – documentation, ADRs in `docs/adr/`
 - `infrastructure/` – cluster foundation: `controllers` (e.g. Argo CD, Traefik, cert-manager,
-  Sealed Secrets, CloudNativePG) and `configs` (e.g. ClusterIssuers, IngressRoutes)
+  Sealed Secrets, CloudNativePG) and `configs` (e.g. ClusterIssuers, IngressRoutes, the nightly
+  [database backup](backup.md))
 - `monitoring/` – observability stack: `controllers` (Prometheus, Grafana, Alertmanager, Loki,
   Alloy, FRITZ!Box exporter) and `configs` (dashboards and alerts)
 - `server/` – setup script and configuration of the server below the cluster: k3s, SSH, firewall,

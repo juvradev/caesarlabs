@@ -137,6 +137,7 @@ upgrade.
 |---------------------------|--------------------|----------------------------------------------------|------------|
 | `CertificateExpiringSoon` | `cert-manager.yaml` | A certificate expires in less than 14 days (1h)    | `warning`  |
 | `CertificateNotReady`     | `cert-manager.yaml` | A certificate is not `Ready` (15m)                 | `critical` |
+| `PostgresBackupMissing`   | `postgres-backup.yaml` | No complete database backup for 26 hours (5m)  | `warning`  |
 | `FritzboxExporterDown`    | `fritzbox.yaml`    | Prometheus cannot scrape the exporter (5m)         | `warning`  |
 | `FritzboxUnreachable`     | `fritzbox.yaml`    | The box does not answer TR-064 (10m)               | `warning`  |
 | `FritzboxCollectorFailing` | `fritzbox.yaml`   | A collector fails while the box is reachable (15m) | `warning`  |

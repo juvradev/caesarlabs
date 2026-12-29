@@ -47,8 +47,8 @@ change only takes effect after you copied the folder and ran the script.
 
 ### Before you reinstall an existing server
 
-- [ ] ⚠️ **Save the data first.** A reinstall deletes `/srv/caesarlabs` with all databases. Git does
-  not contain them.
+- [ ] ⚠️ **Save the data first.** A reinstall deletes `/srv/caesarlabs` with all databases **and their
+  backups**. Copy them to the laptop ([backup.md](backup.md#copy-the-backups-to-the-laptop)).
 - [ ] The private sealing key is in the password manager. Without it, no Sealed Secret in Git can be
   decrypted ([secrets.md](secrets.md#sealing-key)).
 
@@ -201,7 +201,8 @@ one with `ssh-keygen -R 192.168.2.194` and `ssh-keygen -R caesarlabs`.
 3. **Load the sealing key, install Argo CD and apply the Root Application:** continue with
    [bootstrap.md](bootstrap.md#2-load-the-sealing-key). The order matters.
 
-4. **Restore the databases.** Argo CD creates them empty.
+4. **Restore the databases.** Argo CD creates them empty. Copy the dumps back and restore each one
+   ([backup.md](backup.md#bring-them-back)).
 
 ### Existing server
 
