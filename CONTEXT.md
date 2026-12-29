@@ -36,6 +36,18 @@ _Avoid_: Settings, custom resources
 A self-hosted application in its own namespace under `apps/`, as opposed to cluster infrastructure.
 _Avoid_: Workload, service
 
+**Public App**:
+An App that is meant for the internet, whether or not it is already reachable from there.
+_Avoid_: External app, website
+
+**Internal App**:
+An App that is only ever used from the home network.
+_Avoid_: Private app, lab app
+
+**Database**:
+The PostgreSQL instance that belongs to exactly one App; CloudNativePG calls it a `Cluster`, which here always means the Kubernetes cluster.
+_Avoid_: Cluster, Postgres cluster
+
 ## Secrets
 
 **Sealed Secret**:

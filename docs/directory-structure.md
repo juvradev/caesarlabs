@@ -1,11 +1,12 @@
 # Directory structure
 
 - `.github/` – GitHub Actions workflows with checks and Renovate configuration
-- `apps/` – applications, one directory per app with its own namespace ([apps.md](apps.md))
+- `apps/` – applications, one directory per app with its own namespace: `public/` for Apps meant for
+  the internet, `internal/` for the home network only ([apps.md](apps.md))
 - `charts/` – custom Helm charts, self-written only (charts pulled by Kustomize land in
   `<component>/charts/` and are gitignored)
 - `clusters/` – Argo CD entry point per cluster: `<cluster>/root.yaml` (Root Application,
-  applied by hand) and `<cluster>/layers/` (one Application per layer, ordered by sync waves)
+  applied by hand) and `<cluster>/layers/` (one file per layer, ordered by sync waves)
 - `docs/` – documentation, ADRs in `docs/adr/`
 - `infrastructure/` – cluster foundation: `controllers` (e.g. Argo CD, Traefik, cert-manager,
   Sealed Secrets, CloudNativePG) and `configs` (e.g. ClusterIssuers, IngressRoutes)
@@ -30,12 +31,15 @@ their chart under `helmCharts:` and keep their values in `values.yaml` next to i
 | `infra-controllers` | 0         | `infrastructure/controllers` |
 | `infra-configs`     | 1         | `infrastructure/configs`     |
 | `monitoring`        | 2         | `monitoring/`                |
-| `apps`              | 3         | `apps/`                      |
+| `apps`              | 3         | `apps/public/*`, `apps/internal/*` |
+
+`apps` is an ApplicationSet: it creates one Application per App instead of one for the whole layer
+([ADR 0004](adr/0004-one-application-per-app.md)).
 
 A layer's Application is only added once its folder exists – an Application pointing at a
 missing path stays in an error state.
 
-Every layer path needs a `kustomization.yaml` at its top level that lists its subfolders
+Every other layer path needs a `kustomization.yaml` at its top level that lists its subfolders
 (e.g. `monitoring/kustomization.yaml` → `controllers`, `configs`). Without it Argo CD reads the
 folder as plain manifests, does not look into subfolders and syncs an empty Application that
 still shows `Healthy`.

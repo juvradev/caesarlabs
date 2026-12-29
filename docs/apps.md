@@ -3,9 +3,38 @@
 Self-hosted applications live in `apps/`, one folder per App with its own namespace. They are
 the `apps` layer (wave 3) and only start once infrastructure and monitoring are healthy.
 
-| App       | Namespace | URL                                  | Purpose                      |
-|-----------|-----------|--------------------------------------|------------------------------|
-| `podinfo` | `podinfo` | `https://podinfo.lab.caesarlabs.org` | Smoke test for the platform  |
+| Folder           | For Apps that …                                      |
+|------------------|------------------------------------------------------|
+| `apps/public/`   | are meant for the internet, now or later             |
+| `apps/internal/` | are only for the home network                        |
+
+The folder alone publishes nothing. An App is only reachable from outside once one of its routes
+uses the `public` entry point ([public-access.md](public-access.md)).
+
+| App       | Folder     | Namespace | URL                                  | Purpose                      |
+|-----------|------------|-----------|--------------------------------------|------------------------------|
+| `mental`  | `public`   | `mental`  | `https://mental.lab.caesarlabs.org`  | Mental Core website, still internal |
+| `podinfo` | `internal` | `podinfo` | `https://podinfo.lab.caesarlabs.org` | Smoke test for the platform  |
+
+An ApplicationSet (`clusters/caesarlabs/layers/apps.yaml`) creates one Argo CD Application per
+folder and names it after the folder. A broken App does not block the others. Reasons:
+[ADR 0004](adr/0004-one-application-per-app.md).
+
+---
+
+## mental
+
+The Mental Core website. "23" is a synonym for "mental", so the chart and the images are still
+called `23-website`.
+
+- **Private for now:** `instance: private` in `values.yaml`, reachable only from the home network.
+- **Database:** its own PostgreSQL database `mental-db`, run by CloudNativePG. Argo CD never
+  deletes it (`Prune=false,Delete=false`).
+- **Secret:** `site-app` holds the SoundCloud credentials ([secrets.md](secrets.md#secret-inventory)).
+- **After a start with an empty database,** connect SoundCloud again in the admin area. The token
+  is stored in the database, not in Git.
+- **Server address:** `networkPolicy.kubeAPIServer.cidrs` in `values.yaml` contains the server's
+  IP. Change it when the server gets a new one, otherwise PostgreSQL cannot reach the Kubernetes API.
 
 ---
 
@@ -16,7 +45,7 @@ Kubernetes setups. It is the reference App: when it works, every layer works.
 
 | Checks                             | How to see it                                             |
 |------------------------------------|-----------------------------------------------------------|
-| `apps` layer (wave 3)              | `kubectl get applications -n argocd` – `apps` is `Healthy` |
+| `apps` layer (wave 3)              | `kubectl get applications -n argocd` – `podinfo` is `Healthy` |
 | Traefik + wildcard certificate     | `https://podinfo.lab.caesarlabs.org` opens without a warning (with `letsencrypt-prod`) |
 | Security headers                   | `curl -sI https://podinfo.lab.caesarlabs.org` shows them   |
 | Prometheus                         | Status → Targets: `serviceMonitor/podinfo/podinfo/0` is `UP` |
@@ -33,18 +62,18 @@ curl -s https://podinfo.lab.caesarlabs.org/delay/3      # answers after 3 second
 
 ## Adding an App
 
-Copy the structure of `apps/podinfo/`:
+Copy the structure of `apps/internal/podinfo/`:
 
 ```
-apps/<app>/
+apps/<public|internal>/<app>/
 ├── kustomization.yaml   # namespace, IngressRoute, helmCharts
 ├── namespace.yaml       # Namespace named after the App
 ├── values.yaml          # Helm values
 └── ingressroute.yaml    # Host <app>.lab.caesarlabs.org
 ```
 
-Then list the folder in `apps/kustomization.yaml`. No new Argo CD Application is needed – the
-`apps` layer picks it up.
+That is all: the ApplicationSet finds the folder and creates the Application within a few minutes
+after the merge. The folder name must be unique across `public` and `internal`.
 
 ### Checklist
 
@@ -74,10 +103,13 @@ Then list the folder in `apps/kustomization.yaml`. No new Argo CD Application is
 - **IngressRoute** on entry point `websecure` with `tls: {}` – the wildcard certificate and the
   security headers apply automatically ([certificates.md](certificates.md#traefik-ingressroute)).
   The service name must match the **rendered** Service (`kustomize build --enable-helm`).
-- **Public or internal?** Apps are internal by default. To publish one, follow
-  [public-access.md](public-access.md#checklist-publish-a-service).
+- **Public or internal?** Pick the folder by what the App is meant for. Its routes stay internal
+  until you publish it with [public-access.md](public-access.md#checklist-publish-a-service).
 - **ServiceMonitor** if the App exposes metrics – most charts ship one behind a value.
 - **Secrets** as Sealed Secrets next to the App ([secrets.md](secrets.md)).
+- **Database:** one PostgreSQL database per App, as a `Cluster` resource of CloudNativePG. Add the
+  annotation `argocd.argoproj.io/sync-options: Prune=false,Delete=false` to the `Cluster` **and**
+  to the namespace, as in `apps/public/mental/`.
 - **Persistent data:** a PVC on `local-path` lives on the node's disk only. There is no backup
   yet (see the README roadmap).
 
@@ -85,11 +117,31 @@ Before opening the PR:
 
 ```bash
 ./scripts/validate.sh
-kustomize build --enable-helm apps/<app> | yq '.kind + " " + .metadata.name'
+kustomize build --enable-helm apps/<public|internal>/<app> | yq '.kind + " " + .metadata.name'
 ```
 
 The second command shows what Argo CD will apply – look for unexpected resources (test Pods,
 Jobs, extra Secrets).
+
+---
+
+## Removing an App
+
+Deleting the folder removes only the Application. Everything it deployed keeps running, so a wrong
+merge does not cost any data. To remove an App for good:
+
+1. Delete its folder → PR → merge.
+2. Check what is left, and save the data you still need:
+
+   ```bash
+   kubectl -n <app> get all,pvc,secret
+   ```
+
+3. Delete the namespace. ⚠️ This also deletes the database and all volumes:
+
+   ```bash
+   kubectl delete namespace <app>
+   ```
 
 ---
 
@@ -101,5 +153,5 @@ Jobs, extra Secrets).
 | Pod crashes with `read-only file system`      | The App writes outside its volumes – mount an `emptyDir` there or drop `readOnlyRootFilesystem`. |
 | URL returns `404`, Traefik logs `service not found` | The IngressRoute points to a Service that does not exist in the App's namespace.       |
 | App is `OutOfSync` or Pods named `*-test-*` appear | Helm test Pods are rendered – add `skipTests: true`.                                     |
-| App is `Synced` but nothing is deployed       | The folder is missing in `apps/kustomization.yaml`.                                          |
+| No Application appears for a new App          | The folder is not directly below `apps/public/` or `apps/internal/`, or the change is not on `main` yet. Check `kubectl -n argocd describe applicationset apps`. |
 | Target missing in Prometheus                  | ServiceMonitor not enabled in `values.yaml`, or its port name does not match the Service.   |

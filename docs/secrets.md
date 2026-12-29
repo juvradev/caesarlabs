@@ -158,6 +158,7 @@ Secrets. Steps: [bootstrap.md](bootstrap.md#2-load-the-sealing-key).
 | `argocd-notifications-secret` | `argocd`  | `infrastructure/configs/argocd-notifications/argocd-notifications-secret.sealed.yaml` | Key `telegram-token`: Telegram bot token from BotFather, stored in password manager. In infra-configs on purpose (see Conventions) | never   |
 | `fritzbox-exporter`      | `monitoring`   | `monitoring/controllers/fritzbox-exporter/fritzbox-exporter.sealed.yaml`    | Key `password`: FRITZ!Box user `prometheus` (TR-064), password in password manager. Username is set in the Deployment | never   |
 | `alertmanager-telegram`  | `monitoring`   | `monitoring/controllers/kube-prometheus-stack/alertmanager-telegram.sealed.yaml` | Key `telegram-token`: same bot token as `argocd-notifications-secret`, mounted into Alertmanager as a file | never   |
+| `site-app`               | `mental`       | `apps/public/mental/site-app.sealed.yaml` | Keys `soundcloud-client-id` + `soundcloud-client-secret` (SoundCloud app) and `soundcloud-token-key` (32 random bytes in base64). Keep the token key: with a new one the stored SoundCloud token is unreadable and has to be connected again | never   |
 
 **Not in Git**
 

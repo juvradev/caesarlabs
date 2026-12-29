@@ -28,7 +28,7 @@ the hostname and sends it to the public IP.
 | Service                                    | Public?   | Why                                                             |
 |--------------------------------------------|-----------|-----------------------------------------------------------------|
 | Websites made for everyone                 | Yes       | After the [checklist](#checklist-publish-a-service)             |
-| 23 website                                 | Not yet   | Runs as `instance: private` until its go-live conditions are met |
+| `mental`                                   | Not yet   | Runs as `instance: private` until its go-live conditions are met |
 | podinfo                                    | Test only | Only the path `/`, and only while testing the public entry point |
 | Argo CD                                    | **Never** | Controls the whole cluster                                      |
 | Grafana, Prometheus, Alertmanager          | **Never** | Show internals: hosts, versions, logs                           |
@@ -68,6 +68,7 @@ Need one of the "never" services on the road? Use a VPN into the home network, n
 
 ### 1. Is it ready?
 
+- [ ] The App lives in `apps/public/`. If not, move the folder – its Application and data stay
 - [ ] Everyone may see **every** page, or the App has its own login
 - [ ] Admin pages, metrics and debug endpoints are not served on the public host
 - [ ] Legal notice and privacy policy are in place, if the site needs them
@@ -113,7 +114,7 @@ not `caesarlabs.org` itself.
 To publish only a part of an App, narrow the match, e.g. ``Host(`…`) && PathPrefix(`/blog`)``.
 Remember that its CSS, scripts and images need to be reachable too.
 
-- [ ] PR merged and the `apps` Application is `Synced` and `Healthy`
+- [ ] PR merged and the App's Application is `Synced` and `Healthy`
 
 ### 3. Test at home, before it is public
 

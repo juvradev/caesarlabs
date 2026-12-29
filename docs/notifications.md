@@ -39,8 +39,8 @@ The chart ships no triggers or templates – all of them are defined in `values.
 
 - A trigger fires when its condition changes from `false` to `true`. An Application that stays
   `Degraded` is reported once.
-- There are no success triggers on purpose: every layer follows `main`, so each merge would
-  send one message per layer.
+- There are no success triggers on purpose: every Application follows `main`, so each merge would
+  send several messages.
 - A degraded layer also makes `root` degraded (Application health check), so one failure can
   send two messages.
 - Triggers only see status changes, not how long a state lasts. A drift that auto-sync cannot

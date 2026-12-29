@@ -19,4 +19,6 @@
     (see [ADR 0002](adr/0002-sealed-secrets-instead-of-sops.md)).
   - `cloudnative-pg` runs in `cnpg-system`, its upstream default. NetworkPolicies of Apps with a
     database allow traffic from exactly this namespace.
+- An App has **one name**: its folder, namespace and Helm release are called the same
+  (e.g. `mental`). It must be unique across `apps/public/` and `apps/internal/`.
 - Helm values always live in `values.yaml` next to the Component's `kustomization.yaml`.
