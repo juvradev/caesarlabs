@@ -45,6 +45,13 @@ ports:
 accessLog:
   enabled: true
   format: json
+  # No visitor IPs or user agents in the logs, promised in the privacy policy of mental
+  fields:
+    names:
+      ClientAddr: drop
+      ClientHost: drop
+    headers:
+      defaultMode: drop # the default, but it keeps out User-Agent and X-Forwarded-For
 metrics:
   prometheus:
     disableAPICheck: true

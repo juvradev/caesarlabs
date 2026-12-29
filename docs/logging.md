@@ -24,7 +24,7 @@ Both run in the `monitoring` namespace and are part of the `monitoring` Applicat
 - **Monolithic mode:** one `loki-0` StatefulSet pod, no gateway, no caches. The scalable
   modes need object storage and only pay off far beyond a single node.
 - **Storage:** filesystem on a 10Gi PVC (`local-path`).
-- **Retention:** 14 days, enforced by the compactor (`retention_enabled: true`).
+- **Retention:** 7 days, enforced by the compactor (`retention_enabled: true`).
 - **Single tenant:** `auth_enabled: false`, so no `X-Scope-OrgID` header is needed.
 - **Endpoint:** `http://loki.monitoring.svc:3100` (push: `/loki/api/v1/push`).
 
@@ -41,6 +41,20 @@ switch back to it.
 `loki.schemaConfig` is required, the chart sets none. Never edit an existing entry: to change
 the schema, append a new entry with a `from` date in the future. Loki reads older data with the
 old entry.
+
+---
+
+## Privacy
+
+The privacy policy of [`mental`](apps.md#mental) makes two promises about logs. Change the policy
+first if one of them has to change:
+
+| Promise                                       | Set in                                                                  |
+|-----------------------------------------------|-------------------------------------------------------------------------|
+| Logs are deleted after 7 days                 | `loki.limits_config.retention_period` in `monitoring/controllers/loki/values.yaml` |
+| No IP address and no user agent of a visitor in the access log | `accessLog.fields` in `infrastructure/controllers/traefik/values.yaml` |
+
+So the access log cannot show **who** sent a request, only what was requested, when and with which result.
 
 ---
 
