@@ -7,7 +7,7 @@ resources:
 helmCharts:
   - name: 23-website
     repo: oci://ghcr.io/juvradev/charts
-    version: 1.4.0
+    version: 1.4.1
     releaseName: mental
     namespace: mental
     valuesFile: values.yaml
