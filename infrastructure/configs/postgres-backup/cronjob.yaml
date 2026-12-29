@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      # otherwise a failed Job keeps its alert firing after the next good backup
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          serviceAccountName: postgres-backup
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: docker.io/alpine/kubectl:1.37.4
+              command: ["sh", "/scripts/backup.sh"]
+              env:
+                - name: HOME # kubectl writes its cache here
+                  value: /tmp
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              securityContext:
+                runAsUser: 0 # the backup folder belongs to root
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+                seccompProfile:
+                  type: RuntimeDefault
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backups
+              hostPath:
+                path: /srv/caesarlabs/backups
+                type: Directory # created by server/setup.sh, fail if it is missing
+            - name: scripts
+              configMap:
+                name: postgres-backup
+            - name: tmp
+              emptyDir: {}

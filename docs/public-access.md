@@ -74,7 +74,8 @@ route.
 - [ ] Everyone may see **every** page, or the App has its own login
 - [ ] Admin pages, metrics and debug endpoints are not served on the public host
 - [ ] Legal notice and privacy policy are in place, if the site needs them
-- [ ] Data has a backup outside the server, and a restore was tested once
+- [ ] Data has a backup outside the server, and a restore was tested once. The nightly dumps are on
+  the server itself, so they need a copy elsewhere ([backup.md](backup.md))
 - [ ] The image has a fixed version (not `latest`) and gets updates
 - [ ] Containers run without root and with a memory limit ([apps.md](apps.md#checklist))
 - [ ] A NetworkPolicy limits what the App can reach, so a break-in does not spread

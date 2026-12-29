@@ -32,7 +32,7 @@ called `23-website`.
   deletes it (`Prune=false,Delete=false`).
 - **Secret:** `site-app` holds the SoundCloud credentials ([secrets.md](secrets.md#secret-inventory)).
 - **After a start with an empty database,** connect SoundCloud again in the admin area. The token
-  is stored in the database, not in Git.
+  is stored in the database, not in Git. A [restore](backup.md#restore-a-database) brings it back.
 - **Server address:** `networkPolicy.kubeAPIServer.cidrs` in `values.yaml` contains the server's
   IP. Change it when the server gets a new one, otherwise PostgreSQL cannot reach the Kubernetes API.
 
@@ -110,10 +110,11 @@ after the merge. The folder name must be unique across `public` and `internal`.
 - **Secrets** as Sealed Secrets next to the App ([secrets.md](secrets.md)).
 - **Database:** one PostgreSQL database per App, as a `Cluster` resource of CloudNativePG. Add the
   annotation `argocd.argoproj.io/sync-options: Prune=false,Delete=false` to the `Cluster` **and**
-  to the namespace, as in `apps/public/mental/`.
+  to the namespace, as in `apps/public/mental/`. The nightly backup finds it on its own
+  ([backup.md](backup.md)).
 - **Persistent data:** a PVC on `local-path` lives on the node's disk only, in
-  `/srv/caesarlabs/volumes` ([server.md](server.md#k3s-configuration)). There is no backup
-  yet (see the README roadmap).
+  `/srv/caesarlabs/volumes` ([server.md](server.md#k3s-configuration)). Only
+  PostgreSQL databases are backed up, other volumes are not ([backup.md](backup.md)).
 
 Before opening the PR:
 
@@ -206,7 +207,8 @@ merge does not cost any data. To remove an App for good:
    kubectl -n <app> get all,pvc,secret
    ```
 
-3. Delete the namespace. ⚠️ This also deletes the database and all volumes:
+3. Delete the namespace. ⚠️ This also deletes the database and all volumes. Only the dumps in
+   `/srv/caesarlabs/backups/<app>/` stay:
 
    ```bash
    kubectl delete namespace <app>

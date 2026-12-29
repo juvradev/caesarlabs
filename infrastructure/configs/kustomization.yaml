@@ -5,6 +5,7 @@ resources:
   - argocd-metrics
   - argocd-notifications
   - cluster-issuers
+  - postgres-backup
   - wildcard-cert
   - traefik-dashboard
   - traefik-middlewares
