@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: site-legal
+  namespace: mental
+spec:
+  encryptedData:
+    legal.json: AgBYiJcN5TD24bc5cs6lj3vPV8uOibL3FSIQIkcmdBzFlrSUHCcydAFzzErWFeRI8MaF8cxsx8ygKaqQF1Fxa2Ar8J8Nkg4iudVJ48GEWsR11t3eXJBG9tuXG7omJtB+SP021hSSUvsFzR0h5f2jI9M2iRWDI2nfX/n86nDVTjy+WpL8snxXQBYxL++DN/8o6RUBtFu7N110q/6pM8+L/f0vYz0WLgIx8uKwcHQ17hiLkTDYwTSt8RET1uR7Gdm8/F1fyIgmZ75FxaCWG4x2PjwgvVAirPW1n9h7eU4/Se483fqgSEpYI77PODazi40tTRk5itjwUsq6QgDamSpg91wVeoMkghbf58C/UUWMphH3RbpVZsRqTwin9YHjje/+vcta6axoNc1+9JTQ6sincERqbyksYEN2cHXo0pm1n27pvUnZh4sCaut8bnuLcc4Bu+yiSdDHnfDNa+3hSSl5nU62/C45nwMLrBsjoRMOYZQ0S2HcT+6nKJ7shBnad7+8Eqnx9MQ2ZxmpRtXmNzY0CXn6jPe7+s/dxEXQojCR7+QDO2HayOToxCTGUrATvtyaYB4S5nUPMlOg4r+LZJ8qrH1Bu7d45AxCaMKgmzefM7eWvUlFDqnHpOYGJGfWpTyN3djl4f/0v6OzfsCRNM/roTXjTh60+BETiyE5bBK8uWq+31/AaCLq/TV2HDpQIa3qwRQe/eezup9UrwE/fJHc12AB8OxngjYbrV5Xo55F7S8xo+rGwz5eoDzsxxxXwuRP+sFISypwfB06PbyhBAzOt+C2Jt26fex/72qkw0lTYaQ8Q9HT3GkCaonwrR4+70w4fdz00XRxBr/7I8izXCMQuSUcvmVlbfZQQycQADQfx/DErzVl6+pP/ITESGqmz6m9lcyniittN10IIBxA
+  template:
+    metadata:
+      name: site-legal
+      namespace: mental

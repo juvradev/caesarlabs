@@ -1,4 +1,3 @@
-instance: private # friends only, no legal notice needed
 host: mental.lab.caesarlabs.org
 existingSecret: site-app # site-app.sealed.yaml
 sync:

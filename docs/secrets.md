@@ -151,6 +151,7 @@ resources (charts render some, e.g. `argocd-secret`).
 | `fritzbox-exporter`      | `monitoring`   | `monitoring/controllers/fritzbox-exporter/fritzbox-exporter.sealed.yaml`    | Key `password`: FRITZ!Box user `prometheus` (TR-064), password in password manager. Username is set in the Deployment | never   |
 | `alertmanager-telegram`  | `monitoring`   | `monitoring/controllers/kube-prometheus-stack/alertmanager-telegram.sealed.yaml` | Key `telegram-token`: same bot token as `argocd-notifications-secret`, mounted into Alertmanager as a file | never   |
 | `site-app`               | `mental`       | `apps/public/mental/site-app.sealed.yaml` | Keys `soundcloud-client-id` + `soundcloud-client-secret` (SoundCloud app) and `soundcloud-token-key` (32 random bytes in base64). Keep the token key: with a new one the stored SoundCloud token is unreadable and has to be connected again | never   |
+| `site-legal`             | `mental`       | `apps/public/mental/site-legal.sealed.yaml` | Key `legal.json`: instance mode and owner (name, address, e-mail) for `/imprint` and `/privacy`, mounted into the frontend instead of the chart's ConfigMap. Format: `{"instance": "public", "owner": {"name": "", "address": "", "email": ""}}`; always seal the whole JSON again | never   |
 
 **Not in Git**
 
