@@ -1,0 +1,18 @@
+# Installed as /etc/rancher/k3s/config.yaml by server/setup.sh
+
+# Traefik is installed by Argo CD with its own values
+disable:
+  - traefik
+
+# All PVCs of the local-path provisioner live here
+default-local-storage-path: /srv/caesarlabs/volumes
+
+kubelet-arg:
+  # Keep resources free for the OS and k3s itself
+  - system-reserved=cpu=250m,memory=512Mi
+  - kube-reserved=cpu=250m,memory=512Mi
+  # Evict Pods before the node runs out of memory or disk
+  - eviction-hard=memory.available<256Mi,nodefs.available<10%,nodefs.inodesFree<5%,imagefs.available<10%
+  # At most 60 MB of logs per container on disk
+  - container-log-max-size=20Mi
+  - container-log-max-files=3
