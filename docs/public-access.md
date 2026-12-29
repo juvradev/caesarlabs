@@ -29,7 +29,7 @@ the hostname and sends it to the public IP.
 |--------------------------------------------|-----------|-----------------------------------------------------------------|
 | Websites made for everyone                 | Yes       | After the [checklist](#checklist-publish-a-service)             |
 | `mental`                                   | Not yet   | Runs as `instance: private` until its go-live conditions are met |
-| podinfo                                    | Test only | Only the path `/`, and only while testing the public entry point |
+| podinfo                                    | No        | Smoke test for the home network, lives in `apps/internal/`      |
 | Argo CD                                    | **Never** | Controls the whole cluster                                      |
 | Grafana, Prometheus, Alertmanager          | **Never** | Show internals: hosts, versions, logs                           |
 | Traefik dashboard                          | **Never** | Lists every route and service                                   |
@@ -51,6 +51,7 @@ Need one of the "never" services on the road? Use a VPN into the home network, n
 | Router        | Only WAN `443` → server `8444` is forwarded. UPnP must be off                                    | Router UI (not in Git)                               |
 | Traefik       | Internal routes list only `websecure`, so the `public` entry point does not know them        | `entryPoints` in each `IngressRoute`                 |
 | Traefik       | `asDefault: true` on `websecure`: a route **without** an entry point stays internal          | `infrastructure/controllers/traefik/values.yaml`     |
+| CI            | `public-routes` fails if a route outside `apps/public/` uses the `public` entry point       | `scripts/check-public-routes.sh`                     |
 | Host firewall | SSH and the Kubernetes API accept only the home network                                      | `firewalld` on the server (not in Git)               |
 
 - ⚠️ **Never forward to port `443` of the server.** That would publish Argo CD, Grafana and
@@ -189,6 +190,10 @@ Use a phone hotspot, VPN off.
 
 ## Regular check
 
+CI already rejects public routes outside `apps/public/`. It cannot tell whether an App **in**
+`apps/public/` should be online yet, or whether someone changed a route by hand in the cluster. So
+look at both from time to time.
+
 Lists every public route in Git. Each hit must be a service that is meant to be public:
 
 ```bash
@@ -232,5 +237,6 @@ internal address instead of the visitor's, and all visitors would share one limi
 | Certificate warning, `*.lab.caesarlabs.org`   | `kubectl -n traefik get certificate wildcard-public` is not `Ready`, or the host is not covered by `*.caesarlabs.org`. |
 | Timeout from outside, step 3 works            | Port forwarding is missing or disabled, or the DNS record points to an old IP.                  |
 | Works from outside, but not at home           | The router does not support its own public IP from inside (NAT loopback). Test from a hotspot.   |
+| CI check `public-routes` fails                | A route outside `apps/public/` uses the `public` entry point. The log names the folder and the route. Remove `public`, or move the App to `apps/public/`. |
 | Visitors get `429`                            | Rate limit reached. Many files per page? Raise `burst`.                                         |
 | Access log shows `10.42.x.x` as client        | `externalTrafficPolicy: Local` is missing on the Traefik Service.                               |

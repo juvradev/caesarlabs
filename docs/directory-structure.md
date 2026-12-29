@@ -12,7 +12,8 @@
   Sealed Secrets, CloudNativePG) and `configs` (e.g. ClusterIssuers, IngressRoutes)
 - `monitoring/` – observability stack: `controllers` (Prometheus, Grafana, Alertmanager, Loki,
   Alloy, FRITZ!Box exporter) and `configs` (dashboards and alerts)
-- `scripts/` – helper scripts used locally and in CI (manifest validation, plain Secret check)
+- `scripts/` – helper scripts used locally and in CI (manifest validation, plain Secret check,
+  public route check)
 - `.gitignore` – files that are never tracked
 - `.gitleaks.toml` – gitleaks config: default rules, `*.sealed.yaml` allowlisted
 - `.pre-commit-config.yaml` – local checks that run before every commit (yamllint, gitleaks,

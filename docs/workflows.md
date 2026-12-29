@@ -104,6 +104,7 @@ gh pr create --fill
 | `kubeconform`    | validate       | `kustomize build --enable-helm` + schema validation of all manifests, including rendered Helm charts |
 | `prometheus-rules` | validate     | `promtool check rules` on every `PrometheusRule` (`scripts/check-prometheus-rules.sh`) and the rule unit tests (`scripts/test-prometheus-rules.sh`) |
 | `dashboards`     | validate       | Grafana dashboards are valid JSON with a unique `uid` (`scripts/check-dashboards.sh`) |
+| `public-routes`  | validate       | No route outside `apps/public/` uses the `public` entry point (`scripts/check-public-routes.sh`) |
 | `gitleaks`       | security       | Secret scan over the full Git history                     |
 | `no-plain-secrets` | security     | No tracked YAML file contains a plain `kind: Secret`      |
 
